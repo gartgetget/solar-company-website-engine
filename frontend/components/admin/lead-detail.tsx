@@ -2,7 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import { useEffect, useState, type FormEvent } from 'react';
-import { apiBase, change, dateTime, message, request, rupees, toIndiaInput, toUTC } from './api';
+import { apiBase, change, dateTime, message, request, rupees, toPhilippineInput, toUTC } from './api';
 import { Dialog } from './dialog';
 import { allowedStages, ownerName, stageLabels, type Estimate, type Lead, type Stage, type TeamUser } from './lead-types';
 import { Feedback, useSession } from './shell';
@@ -26,7 +26,7 @@ function Snapshot({ estimate }: { estimate: Estimate }) {
     {estimate.geometry != null && <SavedMap estimate={estimate} />}
     <dl className="ad-lead-meta">
       <div><dt>Settings version</dt><dd>{estimate.settingsVersion}</dd></div>
-      {values.map(([label, value, unit]) => typeof value === 'number' && <div key={label}><dt>{label}</dt><dd>{unit === 'money' ? rupees(value) : new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 }).format(value) + (unit ? ' ' + unit : '')}</dd></div>)}
+      {values.map(([label, value, unit]) => typeof value === 'number' && <div key={label}><dt>{label}</dt><dd>{unit === 'money' ? rupees(value) : new Intl.NumberFormat('en-PH', { maximumFractionDigits: 2 }).format(value) + (unit ? ' ' + unit : '')}</dd></div>)}
     </dl>
     <p className="ad-muted">Estimate · final values after site survey</p>
   </>;
@@ -118,6 +118,11 @@ export function LeadDetail({ id, onClose, onLeadChanged, onStage, people }: {
           <div><dt>Email</dt><dd>{lead.email ? <a href={'mailto:' + lead.email}>{lead.email}</a> : '—'}</dd></div>
           <div><dt>City</dt><dd>{lead.city || '—'}</dd></div>
           <div><dt>Property</dt><dd>{lead.propertyType || '—'}</dd></div>
+          <div><dt>Address</dt><dd>{lead.address || '—'}</dd></div>
+          <div><dt>Monthly bill</dt><dd>{lead.monthlyBillCentavos === undefined ? '—' : rupees(lead.monthlyBillCentavos)}</dd></div>
+          <div><dt>Monthly usage</dt><dd>{lead.monthlyUsageKwh === undefined ? '—' : new Intl.NumberFormat('en-PH', { maximumFractionDigits: 2 }).format(lead.monthlyUsageKwh) + ' kWh'}</dd></div>
+          <div><dt>Appliances</dt><dd>{lead.appliances || '—'}</dd></div>
+          <div><dt>Planning to add appliances</dt><dd>{lead.planningToAddAppliances === undefined ? '—' : lead.planningToAddAppliances ? 'Yes' : 'No'}</dd></div>
           <div><dt>Owner</dt><dd>{ownerName(lead.assignedTo, people)}</dd></div>
           <div><dt>Enquired</dt><dd>{dateTime(lead.createdAt)}</dd></div>
           {lead.nextFollowUpAt && <div><dt>Follow-up</dt><dd>{dateTime(lead.nextFollowUpAt)}</dd></div>}
@@ -150,7 +155,7 @@ export function LeadDetail({ id, onClose, onLeadChanged, onStage, people }: {
         <div><button className="ad-button" disabled={busy}>Save note</button></div>
       </form>
       <form className="ad-panel ad-form" onSubmit={saveReminder}>
-        <label>Next follow-up (IST)<input key={lead.nextFollowUpAt} name="nextFollowUpAt" type="datetime-local" defaultValue={toIndiaInput(lead.nextFollowUpAt)} required /></label>
+        <label>Next follow-up (PHT)<input key={lead.nextFollowUpAt} name="nextFollowUpAt" type="datetime-local" defaultValue={toPhilippineInput(lead.nextFollowUpAt)} required /></label>
         <label>Reminder note<input name="text" maxLength={500} /></label>
         <div><button className="ad-button" disabled={busy}>Save reminder</button></div>
       </form>

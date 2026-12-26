@@ -49,9 +49,9 @@ export function StageForm({lead, stage, onClose, onPending, onComplete, onRollba
     <div><strong>{lead.name}</strong><p className="ad-muted">{stageLabels[lead.stage]} → {stageLabels[stage]}</p></div>
     <Feedback error={error}/><form className="ad-form" onSubmit={submit}>
       {stage === 'CONTACTED' && <label>Call note<textarea name="callNote" required maxLength={2000}/></label>}
-      {stage === 'SITE_VISIT_SCHEDULED' && <><label>Visit date (IST)<input type="date" value={day} onChange={e=>setDay(e.target.value)} required/></label><label>Available slot<select name="slotId" required={!lead.slotId} defaultValue=""><option value="">{lead.slotId ? 'Keep confirmed booking' : 'Select a time'}</option>{slots.map(s=><option key={s._id} value={s._id}>{dateTime(s.start)}</option>)}</select></label></>}
-      {stage === 'QUOTED' && <><label>Quote amount (₹)<input type="number" name="amount" min=".01" step=".01" required/></label><label>Quote PDF<input type="file" name="pdf" accept="application/pdf" required/></label></>}
-      {stage === 'WON' && <><label>Final system size (kW)<input type="number" name="finalSystemKw" min=".001" step="any" required/></label><label>Contract value (₹)<input type="number" name="value" min=".01" step=".01" required/></label></>}
+      {stage === 'SITE_VISIT_SCHEDULED' && <><label>Visit date (PHT)<input type="date" value={day} onChange={e=>setDay(e.target.value)} required/></label><label>Available slot<select name="slotId" required={!lead.slotId} defaultValue=""><option value="">{lead.slotId ? 'Keep confirmed booking' : 'Select a time'}</option>{slots.map(s=><option key={s._id} value={s._id}>{dateTime(s.start)}</option>)}</select></label></>}
+      {stage === 'QUOTED' && <><label>Quote amount (₱)<input type="number" name="amount" min=".01" step=".01" required/></label><label>Quote PDF<input type="file" name="pdf" accept="application/pdf" required/></label></>}
+      {stage === 'WON' && <><label>Final system size (kW)<input type="number" name="finalSystemKw" min=".001" step="any" required/></label><label>Contract value (₱)<input type="number" name="value" min=".01" step=".01" required/></label></>}
       {stage === 'LOST' && <label>Lost reason<textarea name="lostReason" required maxLength={500}/></label>}
       <button className="ad-button ad-primary" disabled={busy}>{busy?'Saving…':'Confirm stage change'}</button>
     </form></Dialog>

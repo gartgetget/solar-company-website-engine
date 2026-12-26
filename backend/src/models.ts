@@ -40,6 +40,11 @@ export interface LeadRecord {
   normalizedPhone: string;
   city?: string;
   propertyType?: string;
+  address?: string;
+  monthlyBillCentavos?: number;
+  monthlyUsageKwh?: number;
+  appliances?: string;
+  planningToAddAppliances?: boolean;
   message?: string;
   source?: string;
   utm?: Record<string, string>;
@@ -79,6 +84,7 @@ const timelineSchema = new Schema<TimelineEvent>({
 const leadSchema = new Schema<LeadRecord>({
   name: { type: String, required: true }, email: String, phone: { type: String, required: true },
   normalizedPhone: { type: String, required: true }, city: String, propertyType: String,
+  address: String, monthlyBillCentavos: Number, monthlyUsageKwh: Number, appliances: String, planningToAddAppliances: Boolean,
   message: String, source: String, utm: Schema.Types.Mixed, referrer: String,
   consentAt: { type: Date, required: true },
   estimates: { type: [snapshotSchema], default: [] },

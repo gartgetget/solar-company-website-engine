@@ -47,7 +47,7 @@ export default function RoofMap(props: Props) {
 
   useEffect(() => {
     if (!node.current) return;
-    const m = L.map(node.current, { maxZoom: 22, scrollWheelZoom: false }).setView([27.4924, 77.6737], 18);
+    const m = L.map(node.current, { maxZoom: 22, scrollWheelZoom: false }).setView([14.4793, 120.8967], 18);
     map.current = m;
 
     const sat = L.tileLayer(
@@ -257,7 +257,7 @@ export default function RoofMap(props: Props) {
       <form className="map-search" onSubmit={search}>
         <input
           aria-label="Address or landmark"
-          placeholder="Search city, street, or landmark (e.g. Mathura)"
+          placeholder="Search Cavite, street, or landmark"
           required
           minLength={3}
           maxLength={180}

@@ -7,7 +7,7 @@ export type AdminRecord = { _id: string; [key: string]: unknown };
 const sessionKey = 'canopy-admin-session';
 const configuredUrl = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000').replace(/\/$/, '');
 export const apiBase = configuredUrl.endsWith('/api/v1') ? configuredUrl : configuredUrl + '/api/v1';
-export const brand = process.env.NEXT_PUBLIC_BRAND_NAME || 'Canopy Solar';
+export const brand = process.env.NEXT_PUBLIC_BRAND_NAME || '5A Solar Solutions OPC';
 
 export function getSession(): Session | null {
   if (typeof window === 'undefined') return null;
@@ -60,18 +60,18 @@ export function message(error: unknown): string {
 }
 
 export function rupees(paise: number) {
-  return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(paise / 100);
+  return new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP', maximumFractionDigits: 0 }).format(paise / 100);
 }
 
 export function dateTime(value: string | Date) {
-  return new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' }).format(new Date(value));
+  return new Intl.DateTimeFormat('en-PH', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Manila' }).format(new Date(value));
 }
 
-export function toIndiaInput(value?: string) {
+export function toPhilippineInput(value?: string) {
   if (!value) return '';
-  return new Date(Date.parse(value) + 330 * 60 * 1000).toISOString().slice(0, 16);
+  return new Date(Date.parse(value) + 480 * 60 * 1000).toISOString().slice(0, 16);
 }
 
 export function toUTC(value: string) {
-  return new Date(value + ':00+05:30').toISOString();
+  return new Date(value + ':00+08:00').toISOString();
 }

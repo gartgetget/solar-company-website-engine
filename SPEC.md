@@ -1,4 +1,4 @@
-# Specification — Canopy Solar
+# Specification — 5A Solar Solutions OPC
 
 ## Scope Implemented
 

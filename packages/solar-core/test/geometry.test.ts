@@ -7,7 +7,7 @@ import {
 } from '../src/index.js';
 
 type Point = [number, number];
-const anchor: Point = [77.6737, 27.4924];
+const anchor: Point = [120.8967, 14.4793];
 const metreLatitude = 6_371_008.8 * Math.PI / 180;
 const metreLongitude = metreLatitude * Math.cos(anchor[1] * Math.PI / 180);
 
@@ -106,7 +106,7 @@ test('accepts adjoining roof sections without double-counting coverage', () => {
 test('honors manual orientation and stores only panels from the selected configuration', () => {
   const design = { roofs: [polygon(rectangle(0, 0, 10, 6))], obstacles: [] };
   const estimate = calculate({
-    city: 'Mathura', monthlyBillPaise: 300_000, propertyType: 'RESIDENTIAL', roofType: 'FLAT',
+    city: 'Cavite', monthlyBillPaise: 300_000, propertyType: 'RESIDENTIAL', roofType: 'FLAT',
     roof: { ...design, orientationDegrees: 12 },
   }, sampleSettings);
   assert.ok(estimate.layout);
@@ -121,7 +121,7 @@ test('honors manual orientation and stores only panels from the selected configu
 test('returns no payback when geometry permits no panels even if the theoretical capacity is positive', () => {
   const roof = polygon(rectangle(0, 0, 15, 0.5));
   const estimate = calculate({
-    city: 'Mathura', monthlyUnits: 300, propertyType: 'RESIDENTIAL', roofType: 'FLAT',
+    city: 'Cavite', monthlyUnits: 300, propertyType: 'RESIDENTIAL', roofType: 'FLAT',
     roof: { roofs: [roof], obstacles: [] },
   }, sampleSettings);
   assert.ok(estimate.theoreticalMaxPanels! > 0);

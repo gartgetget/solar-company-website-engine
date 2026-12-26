@@ -45,7 +45,7 @@ publicRouter.post('/leads',async(req,res)=>{
 });
 export const dateOnly=z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(v=>{const d=new Date(v+'T00:00:00Z');return Number.isFinite(d.valueOf()) && d.toISOString().startsWith(v);});
 export function dayRange(day:string) {
-  const start=new Date(day+'T00:00:00+05:30');
+  const start=new Date(day+'T00:00:00+08:00');
   return {$gte:start,$lt:new Date(+start+86400000)};
 }
 publicRouter.get('/slots',async(req,res)=>{
@@ -112,7 +112,7 @@ publicRouter.get('/report/:leadId.pdf',async(req,res)=>{
   const lead=requireFound(await Lead.findById(objectId(claims.leadId),'estimates').lean());
   const snap=requireFound(lead.estimates.find(s=>String(s._id)===claims.snapshotId));
   const result=snap.result;
-  const money=(p:number)=>'INR '+(p/100).toLocaleString('en-IN',{maximumFractionDigits:0});
+  const money=(p:number)=>'PHP '+(p/100).toLocaleString('en-PH',{maximumFractionDigits:0});
   const lines = [
     'Estimate - final values after site survey',
     'City: '+result.city,

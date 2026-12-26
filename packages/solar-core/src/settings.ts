@@ -38,6 +38,10 @@ export const settingsSchema = z.object({
     upToKw: upperBound,
     costPerKwPaise: money.min(1).max(100_000_000),
   }).strict()).min(1).max(50),
+  pricePoints: z.array(z.object({
+    systemKw: z.number().positive().max(50_000),
+    totalPriceCentavos: money.min(1),
+  }).strict()).min(2).max(50).optional(),
   subsidySlabs: z.array(z.object({
     upToKw: upperBound,
     amountPaise: money,
@@ -73,6 +77,19 @@ export const settingsSchema = z.object({
     });
   }
   validateSlabs(settings.costSlabs, 'costSlabs', context);
+  if (settings.pricePoints) {
+    for (let index = 1; index < settings.pricePoints.length; index++) {
+      const previous = settings.pricePoints[index - 1];
+      const current = settings.pricePoints[index];
+      if (current.systemKw <= previous.systemKw || current.totalPriceCentavos < previous.totalPriceCentavos) {
+        context.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['pricePoints', index],
+          message: 'Price points must have increasing system sizes and non-decreasing prices.',
+        });
+      }
+    }
+  }
   validateSlabs(settings.subsidySlabs, 'subsidySlabs', context);
   if (settings.subsidySlabs.length && settings.subsidyPerKwPaise !== undefined) {
     context.addIssue({
@@ -92,13 +109,20 @@ export type CalculatorSettings = z.infer<typeof settingsSchema>;
 
 export const sampleSettings: CalculatorSettings = settingsSchema.parse({
   version: 1,
-  defaultCity: 'Mathura',
+  defaultCity: 'Cavite',
   cities: [
-    { name: 'Mathura', tariffPaise: 700, genPerKwPerDay: 4, active: true },
-    { name: 'Agra', tariffPaise: 720, genPerKwPerDay: 4.1, active: true },
-    { name: 'New Delhi', tariffPaise: 850, genPerKwPerDay: 3.8, active: true },
+    { name: 'Cavite', tariffPaise: 700, genPerKwPerDay: 4, active: true },
   ],
   costSlabs: [{ upToKw: null, costPerKwPaise: 5_500_000 }],
+  pricePoints: [
+    { systemKw: 4, totalPriceCentavos: 20_473_200 },
+    { systemKw: 6, totalPriceCentavos: 36_036_000 },
+    { systemKw: 8, totalPriceCentavos: 48_807_000 },
+    { systemKw: 12, totalPriceCentavos: 61_578_000 },
+    { systemKw: 16, totalPriceCentavos: 80_833_500 },
+    { systemKw: 24, totalPriceCentavos: 132_462_000 },
+    { systemKw: 36, totalPriceCentavos: 171_864_000 },
+  ],
   subsidySlabs: [
     { upToKw: 1, amountPaise: 3_000_000 },
     { upToKw: 2, amountPaise: 6_000_000 },
@@ -106,7 +130,7 @@ export const sampleSettings: CalculatorSettings = settingsSchema.parse({
   ],
   subsidyCapPaise: 7_800_000,
   exportRatePaise: 300,
-  panelWatt: 540,
+  panelWatt: 620,
   panelFootprintM2: 2.6,
   panelWidthM: 1.13,
   panelLengthM: 2.28,

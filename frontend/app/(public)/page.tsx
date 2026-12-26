@@ -30,7 +30,7 @@ const pillars = [
   [
     Layers3,
     'Versioned Tariff Engine',
-    'Calculations run server-side in integer paise against versioned city tariffs, cost slabs, and subsidy rules—keeping every saved customer snapshot intact.',
+    'Calculations run server-side in integer centavos against a fixed Cavite tariff, cost slabs, and subsidy rules—keeping every saved customer snapshot intact.',
   ],
   [
     FileCheck2,

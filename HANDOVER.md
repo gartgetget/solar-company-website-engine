@@ -1,10 +1,12 @@
 # Operations Handover Guide
 
-## Updating Calculator Rates & Subsidy Slabs
+## Updating Calculator Rates, Package Prices & Subsidy Slabs
 1. Sign in at `/login` with an `ADMIN` account.
 2. Open **Settings** (`/admin/settings`).
-3. Edit city tariffs, generation factors, panel dimensions, cost slabs, or residential subsidy slabs and save.
-4. Saving inserts a **new immutable settings version**; previously captured lead estimates retain their original `settingsVersion` snapshot.
+3. Edit city tariffs, generation factors, panel dimensions, system package prices, or residential subsidy slabs and publish.
+4. Package prices are pre-subsidy totals. The calculator interpolates between configured system sizes, scales prices from zero below the first size, and extends the final price trend above the last size.
+5. Existing settings versions without package prices load the current defaults in the editor; publish them to apply those prices to new estimates.
+6. Publishing inserts a **new immutable settings version**; previously captured lead estimates retain their original `settingsVersion` snapshot.
 
 ## Managing Projects, FAQs, Blog Posts & Testimonials
 1. Open **Content** (`/admin/content/projects`, `posts`, `faqs`, or `testimonials`) in the admin sidebar.

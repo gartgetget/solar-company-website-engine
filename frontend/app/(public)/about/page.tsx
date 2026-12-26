@@ -32,10 +32,10 @@ export default function AboutPage() {
           Designed &amp; developed by{' '}
           {angaarUrl ? (
             <a href={angaarUrl} rel="noopener noreferrer" target="_blank">
-              The Angaar Labs
+              Garret Jasper Lance Alegre
             </a>
           ) : (
-            'The Angaar Labs'
+            'Garret Jasper Lance Alegre'
           )}
           .
         </p>

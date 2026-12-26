@@ -1,6 +1,6 @@
 openapi: 3.1.0
 info:
-  title: Canopy Solar — Lead Engine & Roof Designer API
+  title: 5A Solar Solutions OPC — Lead Engine & Roof Designer API
   version: 0.1.0
   description: REST API for rooftop solar geometry analysis, server-authoritative estimation, lead capture, site-visit booking, CRM, CMS, and versioned settings.
 servers:

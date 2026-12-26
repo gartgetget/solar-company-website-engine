@@ -129,7 +129,7 @@ export async function geocode(query: string) {
   if (env.geocoderProvider !== 'photon') {
     url.searchParams.set('format', 'jsonv2');
     url.searchParams.set('addressdetails', '1');
-    url.searchParams.set('countrycodes', process.env.GEOCODER_COUNTRY_CODES || 'in');
+    url.searchParams.set('countrycodes', process.env.GEOCODER_COUNTRY_CODES || 'ph');
   }
   let results: GeocodeResult[];
   try {

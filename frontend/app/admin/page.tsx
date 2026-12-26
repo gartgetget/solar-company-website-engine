@@ -45,7 +45,7 @@ export default function Overview() {
         {[
           { label: 'Total leads', value: data.totalLeads, icon: ClipboardList },
           { label: 'Won', value: data.wonLeads, icon: BadgeCheck },
-          { label: 'Conversion', value: new Intl.NumberFormat('en-IN', { style: 'percent', maximumFractionDigits: 1 }).format(data.conversionRate), detail: 'Won ÷ total leads', icon: Activity },
+          { label: 'Conversion', value: new Intl.NumberFormat('en-PH', { style: 'percent', maximumFractionDigits: 1 }).format(data.conversionRate), detail: 'Won ÷ total leads', icon: Activity },
           { label: 'Average system size', value: data.averageSystemKw.toFixed(1) + ' kW', icon: PanelsTopLeft },
           { label: 'Pipeline value', value: rupees(data.pipelineValuePaise), icon: Banknote },
         ].map(({ label, value, detail, icon: Icon }) => <div className="ad-panel ad-metric" key={label}><span><Icon size={16} /> {label}</span><strong>{value}</strong>{detail && <small>{detail}</small>}</div>)}

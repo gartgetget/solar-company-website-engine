@@ -73,6 +73,31 @@ function selectSlab<T extends { upToKw: number | null }>(slabs: T[], systemKw: n
   return slabs.find(({ upToKw }) => upToKw === null || systemKw <= upToKw);
 }
 
+export function priceFromPoints(
+  systemKw: number,
+  points: Array<{ systemKw: number; totalPriceCentavos: number }>,
+) {
+  const first = points[0];
+  const last = points[points.length - 1];
+  if (systemKw === first.systemKw) return first.totalPriceCentavos;
+  if (systemKw === last.systemKw) return last.totalPriceCentavos;
+  if (systemKw < first.systemKw) {
+    return Math.round(systemKw * first.totalPriceCentavos / first.systemKw);
+  }
+  if (systemKw > last.systemKw) {
+    const previous = points[points.length - 2];
+    return Math.round(last.totalPriceCentavos
+      + (systemKw - last.systemKw) * (last.totalPriceCentavos - previous.totalPriceCentavos)
+      / (last.systemKw - previous.systemKw));
+  }
+  const upperIndex = points.findIndex((point) => point.systemKw > systemKw);
+  const lower = points[upperIndex - 1];
+  const upper = points[upperIndex];
+  return Math.round(lower.totalPriceCentavos
+    + (systemKw - lower.systemKw) * (upper.totalPriceCentavos - lower.totalPriceCentavos)
+    / (upper.systemKw - lower.systemKw));
+}
+
 export function priceEstimate(input: EstimateInput, settings: CalculatorSettings, fullLayout: RoofLayout | null = null): EstimateResult {
   const data = estimateInputSchema.parse(input);
   const warnings: string[] = [];
@@ -126,8 +151,10 @@ export function priceEstimate(input: EstimateInput, settings: CalculatorSettings
   }
 
   const costSlab = selectSlab(settings.costSlabs, systemKw);
-  if (!costSlab) throw new Error('The settings do not cover the chosen system capacity.');
-  const grossCostPaise = Math.round(systemKw * costSlab.costPerKwPaise);
+  if (!settings.pricePoints && !costSlab) throw new Error('The settings do not cover the chosen system capacity.');
+  const grossCostPaise = settings.pricePoints
+    ? priceFromPoints(systemKw, settings.pricePoints)
+    : Math.round(systemKw * costSlab!.costPerKwPaise);
   const subsidySlab = selectSlab(settings.subsidySlabs, systemKw);
   const estimatedSubsidy = subsidySlab?.amountPaise ?? Math.round(systemKw * (settings.subsidyPerKwPaise ?? 0));
   const subsidyPaise = data.propertyType === 'RESIDENTIAL' && systemKw > 0

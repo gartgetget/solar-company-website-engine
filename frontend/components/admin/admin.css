@@ -10,7 +10,7 @@
 .ad-sidebar{position:sticky;top:0;align-self:start;height:100dvh;overflow:auto;background:#090d16;color:#f8fafc;border-right:1px solid #1e293b;display:flex;flex-direction:column;padding:24px 16px;z-index:1001}
 .ad-brand{display:flex;gap:11px;align-items:center;font-weight:750;font-size:1.04rem;line-height:1.2;letter-spacing:-.02em}
 .ad-sidebar .ad-brand{padding:3px 8px 31px}
-.ad-brand-icon{display:grid;place-items:center;width:41px;height:41px;background:var(--ad-amber);color:#090d16;border-radius:11px;flex-shrink:0;box-shadow:0 6px 18px rgba(245,158,11,.28)}
+.ad-brand-logo{display:block;width:64px;height:64px;object-fit:contain;flex-shrink:0;background:transparent;filter:invert(1)}
 .ad-brand small,.ad-user small{display:block;font-size:.72rem;color:#94a3b8;margin-top:4px;letter-spacing:0;font-weight:500}
 .ad-sidebar nav{display:grid;gap:4px}
 .ad-sidebar nav a,.ad-sidebar-section{display:flex;gap:11px;align-items:center;padding:11px 12px;border-radius:9px;font-size:.88rem;color:#cbd5e1;width:100%;text-align:left;background:none;border:0;transition:background .15s ease,color .15s ease}

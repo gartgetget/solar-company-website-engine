@@ -1,5 +1,6 @@
 import Link from 'next/link';
-import { ArrowRight, Menu, Sun } from 'lucide-react';
+import Image from 'next/image';
+import { ArrowRight, Menu } from 'lucide-react';
 import { brand, siteUrl } from '@/lib/public-api';
 
 const navigation = [
@@ -14,7 +15,7 @@ export function SolarLink({ children = 'Design your solar roof', href = '/solar-
 
 export function SiteHeader() {
   return <header className="site-header"><div className="site-width header-inner">
-    <Link href="/" className="wordmark"><span className="brand-icon"><Sun size={21} aria-hidden /></span>{brand}</Link>
+    <Link href="/" className="wordmark"><Image className="brand-logo" src="/images/5a-logo.png" alt="" width={318} height={232} unoptimized /><span className="wordmark-name">{brand}</span></Link>
     <nav className="desktop-nav" aria-label="Main navigation">{navigation.map(([label, href]) => <Link href={href} key={href}>{label}</Link>)}</nav>
     <div className="desktop-cta"><SolarLink>Get an estimate</SolarLink></div>
     <details className="mobile-nav"><summary aria-label="Open navigation"><Menu size={22} /></summary><nav aria-label="Mobile navigation">
@@ -27,12 +28,12 @@ export function SiteFooter() {
   const creditUrl = process.env.NEXT_PUBLIC_ANGAAR_URL ?? '/about#credits';
   return <footer className="site-footer"><div className="site-width">
     <div className="footer-grid">
-      <div><Link href="/" className="wordmark"><span className="brand-icon"><Sun size={21} aria-hidden /></span>{brand}</Link><p>Plan rooftop solar around your property and electricity use.</p>{!process.env.NEXT_PUBLIC_BRAND_NAME && <small>Demonstration brand</small>}</div>
+      <div><Link href="/" className="wordmark"><Image className="brand-logo" src="/images/5a-logo.png" alt="" width={318} height={232} unoptimized /><span className="wordmark-name">{brand}</span></Link><p>Plan rooftop solar around your property and electricity use.</p>{!process.env.NEXT_PUBLIC_BRAND_NAME && <small>Demonstration brand</small>}</div>
       <nav aria-label="Explore"><strong>Explore</strong><Link href="/about">About</Link><Link href="/projects">Projects</Link><Link href="/blog">Journal</Link></nav>
       <nav aria-label="Resources"><strong>Resources</strong><Link href="/subsidy">Solar subsidy</Link><Link href="/faqs">FAQs</Link><Link href="/contact">Contact</Link></nav>
       <nav aria-label="Services"><strong>Solutions</strong><Link href="/services/residential">Residential</Link><Link href="/services/commercial">Commercial</Link><Link href="/services/industrial">Industrial</Link></nav>
     </div>
-    <div className="footer-bottom"><Link href="/privacy">Privacy</Link><Link href={creditUrl}>Designed &amp; developed by The Angaar Labs</Link><Link href="/login">Team sign in</Link></div>
+    <div className="footer-bottom"><Link href="/privacy">Privacy</Link><Link href={creditUrl}>Designed &amp; developed by Garret Jasper Lance Alegre</Link><Link href="/login">Team sign in</Link></div>
   </div></footer>;
 }
 

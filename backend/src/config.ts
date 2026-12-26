@@ -28,7 +28,7 @@ export const env = {
   geocoderUrl: process.env.GEOCODER_URL ?? 'https://nominatim.openstreetmap.org/search',
   geocoderUserAgent: process.env.GEOCODER_USER_AGENT || 'SolarRoofPlanner/0.1 (local development; explicit address search)',
   geocoderProvider: process.env.GEOCODER_PROVIDER ?? 'nominatim',
-  brandName: process.env.BRAND_NAME ?? 'Canopy Solar',
+  brandName: process.env.BRAND_NAME ?? '5A Solar Solutions OPC',
 };
 
 if (!Number.isInteger(env.port) || env.port < 1 || env.port > 65535 || !Number.isInteger(env.trustProxy) || env.trustProxy < 0) {

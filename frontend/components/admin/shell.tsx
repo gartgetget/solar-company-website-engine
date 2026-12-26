@@ -1,8 +1,9 @@
 'use client';
 
 import Link from 'next/link';
+import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
-import { CalendarDays, ChevronDown, ClipboardList, Files, Gauge, LogOut, Menu, Settings2, Sun, Users, X } from 'lucide-react';
+import { CalendarDays, ChevronDown, ClipboardList, Files, Gauge, LogOut, Menu, Settings2, Users, X } from 'lucide-react';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import RouteTransition from '../route-transition';
 import { brand, getSession, request, setSession, type Session } from './api';
@@ -59,7 +60,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
         <button type="button" className={mobile ? 'ad-overlay is-visible' : 'ad-overlay'} onClick={() => setMobile(false)} aria-label="Close navigation" />
         <aside className={mobile ? 'ad-sidebar is-open' : 'ad-sidebar'}>
           <Link className="ad-brand" href="/admin" onClick={() => setMobile(false)}>
-            <span className="ad-brand-icon"><Sun size={20} /></span>
+            <Image className="ad-brand-logo" src="/images/5a-logo.png" alt="" width={64} height={64} unoptimized />
             <span>{brand}<small>Operations</small></span>
           </Link>
           <nav aria-label="Operations">

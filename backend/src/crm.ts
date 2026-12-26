@@ -21,7 +21,7 @@ function filters(req:Request) {
  if(assignedTo && req.actor!.role==='ADMIN') filter.assignedTo=objectId(assignedTo);
  if(search){const pattern=escapedRegex(search);filter.$or=[{name:pattern},{normalizedPhone:pattern},{email:pattern}];}
  if(from || to){
-   const parse=(s:string,end:boolean)=>dateTime.parse(/^\d{4}-\d{2}-\d{2}$/.test(s)?s+(end?'T23:59:59.999+05:30':'T00:00:00+05:30'):s);
+   const parse=(s:string,end:boolean)=>dateTime.parse(/^\d{4}-\d{2}-\d{2}$/.test(s)?s+(end?'T23:59:59.999+08:00':'T00:00:00+08:00'):s);
    filter.createdAt={...(from?{$gte:parse(from,false)}:{}),...(to?{$lte:parse(to,true)}:{})};
  }
  return filter;

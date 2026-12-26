@@ -1,4 +1,4 @@
-# Architecture — Canopy Solar
+# Architecture — 5A Solar Solutions OPC
 
 ## High-Level Design (HLD)
 

@@ -26,6 +26,11 @@ export type Lead = {
   phone?: string;
   city?: string;
   propertyType?: string;
+  address?: string;
+  monthlyBillCentavos?: number;
+  monthlyUsageKwh?: number;
+  appliances?: string;
+  planningToAddAppliances?: boolean;
   message?: string;
   stage: Stage;
   slotId?: string;

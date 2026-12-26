@@ -1,30 +1,30 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { priceEstimate as calculate, estimateInputSchema, type EstimateInput } from '../src/pricing.js';
+import { priceEstimate as calculate, priceFromPoints, estimateInputSchema, type EstimateInput } from '../src/pricing.js';
 import { sampleSettings, settingsSchema } from '../src/settings.js';
 
 const residential: EstimateInput = {
-  city: 'Mathura',
+  city: 'Cavite',
   monthlyBillPaise: 300_000,
   propertyType: 'RESIDENTIAL',
   roofType: 'FLAT',
   roofAreaM2: 60,
 };
 
-test('reproduces the area-only Mathura sample in integer paise', () => {
+test('reproduces the area-only Cavite sample in integer centavos', () => {
   const estimate = calculate(residential, sampleSettings);
   assert.ok(Math.abs(estimate.monthlyUnits - 428.5714) < 0.0001);
   assert.equal(estimate.requiredKw, 4);
   assert.equal(estimate.theoreticalMaxPanels, 17);
   assert.equal(estimate.feasiblePanels, null);
-  assert.equal(estimate.recommendedPanels, 8);
-  assert.equal(estimate.systemKw, 4.32);
-  assert.equal(estimate.grossCostPaise, 23_760_000);
+  assert.equal(estimate.recommendedPanels, 7);
+  assert.equal(estimate.systemKw, 4.34);
+  assert.equal(estimate.grossCostPaise, 23_118_876);
   assert.equal(estimate.subsidyPaise, 7_800_000);
-  assert.equal(estimate.netCostPaise, 15_960_000);
-  assert.ok(Math.abs(estimate.annualGenerationUnits - 6307.2) < 0.000001);
-  assert.equal(estimate.annualSavingsPaise, 3_949_303);
-  assert.ok(Math.abs(estimate.simplePaybackYears! - 4.04) < 0.01);
+  assert.equal(estimate.netCostPaise, 15_318_876);
+  assert.ok(Math.abs(estimate.annualGenerationUnits - 6336.4) < 0.000001);
+  assert.equal(estimate.annualSavingsPaise, 3_958_063);
+  assert.ok(Math.abs(estimate.simplePaybackYears! - 3.87) < 0.01);
   assert.equal(estimate.cumulativeBreakEvenYear, 4);
   assert.equal(estimate.yearly.length, 25);
   assert.equal(estimate.yearly[24].cumulativeSavingsPaise, estimate.cumulativeSavingsPaise);
@@ -33,7 +33,7 @@ test('reproduces the area-only Mathura sample in integer paise', () => {
 
 test('prefers actual units, falls back to the default city, and sizes without a roof', () => {
   const estimate = calculate({ ...residential, city: 'Unknown', roofAreaM2: undefined, monthlyUnits: 120 }, sampleSettings);
-  assert.equal(estimate.city, 'Mathura');
+  assert.equal(estimate.city, 'Cavite');
   assert.equal(estimate.monthlyUnits, 120);
   assert.equal(estimate.requiredKw, 1);
   assert.equal(estimate.theoreticalMaxPanels, null);
@@ -46,8 +46,8 @@ test('prefers actual units, falls back to the default city, and sizes without a 
 test('caps a small roof and avoids reporting payback when no panels fit', () => {
   const small = calculate({ ...residential, roofAreaM2: 11 }, sampleSettings);
   assert.equal(small.recommendedPanels, 3);
-  assert.equal(small.systemKw, 1.62);
-  assert.equal(small.grossCostPaise, 8_910_000);
+  assert.equal(small.systemKw, 1.86);
+  assert.equal(small.grossCostPaise, 9_520_038);
   assert.ok(small.billCoverage < 1);
   const unusable = calculate({ ...residential, roofAreaM2: 1 }, sampleSettings);
   assert.equal(unusable.chosenPanels, 0);
@@ -65,28 +65,39 @@ test('keeps commercial and industrial subsidy at zero', () => {
   }
 });
 
-test('uses inclusive slab boundaries and caps per-kW subsidy', () => {
+test('supports legacy per-kW pricing slabs and caps per-kW subsidy', () => {
+  const { pricePoints: _pricePoints, ...legacySettings } = sampleSettings;
   const settings = settingsSchema.parse({
-    ...sampleSettings,
-    costSlabs: [{ upToKw: 2.16, costPerKwPaise: 4_000_000 }, { upToKw: null, costPerKwPaise: 5_000_000 }],
+    ...legacySettings,
+    costSlabs: [{ upToKw: 2.48, costPerKwPaise: 4_000_000 }, { upToKw: null, costPerKwPaise: 5_000_000 }],
     subsidySlabs: [],
     subsidyPerKwPaise: 3_000_000,
     subsidyCapPaise: 5_000_000,
   });
   const estimate = calculate({ ...residential, monthlyUnits: 240 }, settings);
-  assert.equal(estimate.systemKw, 2.16);
-  assert.equal(estimate.grossCostPaise, 8_640_000);
+  assert.equal(estimate.systemKw, 2.48);
+  assert.equal(estimate.grossCostPaise, 9_920_000);
   assert.equal(estimate.subsidyPaise, 5_000_000);
   const nextSlab = calculate({ ...residential, monthlyUnits: 241 }, settings);
-  assert.equal(nextSlab.systemKw, 2.7);
-  assert.equal(nextSlab.grossCostPaise, 13_500_000);
+  assert.equal(nextSlab.systemKw, 3.1);
+  assert.equal(nextSlab.grossCostPaise, 15_500_000);
+});
+
+test('prices package sizes exactly and interpolates or extends the price curve', () => {
+  const points = sampleSettings.pricePoints!;
+  assert.deepEqual(points.map(({ systemKw }) => priceFromPoints(systemKw, points)), [
+    20_473_200, 36_036_000, 48_807_000, 61_578_000, 80_833_500, 132_462_000, 171_864_000,
+  ]);
+  assert.equal(priceFromPoints(7, points), 42_421_500);
+  assert.equal(priceFromPoints(2, points), 10_236_600);
+  assert.equal(priceFromPoints(40, points), 184_998_000);
 });
 
 test('selects configurable budget and maximum counts while preserving the baseline', () => {
   const affordable = calculate({ ...residential, configuration: 'BUDGET' }, sampleSettings);
   const maximum = calculate({ ...residential, configuration: 'MAX' }, sampleSettings);
-  assert.equal(affordable.recommendedPanels, 8);
-  assert.equal(affordable.chosenPanels, 6);
+  assert.equal(affordable.recommendedPanels, 7);
+  assert.equal(affordable.chosenPanels, 5);
   assert.equal(maximum.chosenPanels, 17);
   assert.ok(affordable.grossCostPaise < maximum.grossCostPaise);
 });
@@ -119,7 +130,7 @@ test('validates missing, unbounded, unsupported, and malformed calculator values
 test('validates settings coverage, city identity, and physical dimensions', () => {
   for (const settings of [
     { ...sampleSettings, defaultCity: 'Absent' },
-    { ...sampleSettings, cities: [...sampleSettings.cities, { ...sampleSettings.cities[0], name: ' mathura ' }] },
+    { ...sampleSettings, cities: [...sampleSettings.cities, { ...sampleSettings.cities[0], name: ' cavite ' }] },
     { ...sampleSettings, costSlabs: [{ upToKw: 3, costPerKwPaise: 500 }] },
     { ...sampleSettings, subsidySlabs: [{ upToKw: 2, amountPaise: 2 }, { upToKw: 2, amountPaise: 5 }, { upToKw: null, amountPaise: 5 }] },
     { ...sampleSettings, subsidyPerKwPaise: 50_000 },

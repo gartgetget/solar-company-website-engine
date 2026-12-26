@@ -1,6 +1,6 @@
 'use client';
 import { useEffect,useState,type FormEvent } from 'react';
-import type { CalculatorSettings } from '@solar/core';
+import { sampleSettings, type CalculatorSettings } from '@solar/core';
 import { Plus, Save } from 'lucide-react';
 import { change,dateTime,message,request } from '@/components/admin/api';
 import { AdminOnly, Feedback, PageHeading, useSession } from '@/components/admin/shell';
@@ -13,7 +13,7 @@ const physical = [
   ['obstacleClearanceM','Obstacle clearance (m)'],['usableFactor','Usable area (%)']
 ] as const;
 const financial = [
-  ['exportRatePaise','Export tariff (₹/kWh)'],['highBillThresholdPaise','High-bill threshold (₹)'],['degradation','Annual degradation (%)'],
+  ['exportRatePaise','Export tariff (₱/kWh)'],['highBillThresholdPaise','High-bill threshold (₱)'],['degradation','Annual degradation (%)'],
   ['escalation','Annual tariff increase (%)'],['co2KgPerUnit','Avoided CO₂ (kg/kWh)'],['budgetFactor','Budget sizing (%)']
 ] as const;
 function clean(record:CalculatorSettings){const copy={...record} as CalculatorSettings & {updatedBy?:unknown;updatedAt?:unknown};delete copy.updatedAt;delete copy.updatedBy;return copy}
@@ -25,7 +25,7 @@ function SettingsForm(){
   const [rev,setRev]=useState(0);
   useEffect(()=>{
     const abort=new AbortController();
-    request<SettingsResponse>('/admin/settings',{signal:abort.signal},token).then(r=>{setRecord(clean(r.current));setHistory(r.history);setError('')}).catch(e=>{if(!abort.signal.aborted)setError(message(e))});
+    request<SettingsResponse>('/admin/settings',{signal:abort.signal},token).then(r=>{setRecord(clean({...r.current,pricePoints:r.current.pricePoints??sampleSettings.pricePoints}));setHistory(r.history);setError('')}).catch(e=>{if(!abort.signal.aborted)setError(message(e))});
     return ()=>abort.abort();
   },[token,rev]);
   async function save(event:FormEvent<HTMLFormElement>){
@@ -48,7 +48,7 @@ function SettingsForm(){
         {record.cities.map((c,i)=>{
           const updateCity=(patch:Partial<typeof c>)=>update('cities',record.cities.map((v,j)=>j===i?{...v,...patch}:v));
           return <fieldset key={i}><legend>{c.name||'New city'}</legend><div className="ad-form-columns"><label>Name<input required value={c.name} onChange={e=>updateCity({name:e.target.value})}/></label>
-            <label>Tariff (₹/kWh)<input type="number" step=".01" min=".01" required value={c.tariffPaise/100} onChange={e=>updateCity({tariffPaise:Math.round(Number(e.target.value)*100)})}/></label>
+            <label>Tariff (₱/kWh)<input type="number" step=".01" min=".01" required value={c.tariffPaise/100} onChange={e=>updateCity({tariffPaise:Math.round(Number(e.target.value)*100)})}/></label>
             <label>Generation (kWh/kW/day)<input type="number" step="any" required min=".1" value={c.genPerKwPerDay} onChange={e=>updateCity({genPerKwPerDay:Number(e.target.value)})}/></label>
             <label className="ad-check"><input type="checkbox" checked={c.active} onChange={e=>updateCity({active:e.target.checked})}/>Active</label></div></fieldset>
         })}
@@ -56,19 +56,19 @@ function SettingsForm(){
       </section>
       <section className="ad-panel"><h2>Panel dimensions and clearances</h2><div className="ad-form-columns">{scalar(physical)}</div></section>
       <section className="ad-panel"><h2>Savings and projections</h2><div className="ad-form-columns">{scalar(financial)}</div></section>
-      <section className="ad-panel ad-stack"><h2>Installation cost slabs</h2><p className="ad-muted">Upper limits are inclusive. The last row covers every larger system.</p>
-        {record.costSlabs.map((s,i)=><div className="ad-form-columns" key={i}><label>Up to (kW)<input type="number" step="any" min=".001" disabled={s.upToKw===null} value={s.upToKw??''} placeholder="No limit" onChange={e=>update('costSlabs',record.costSlabs.map((v,j)=>i===j?{...v,upToKw:Number(e.target.value)}:v))}/></label>
-          <label>Cost (₹/kW)<input required type="number" step=".01" min=".01" value={s.costPerKwPaise/100} onChange={e=>update('costSlabs',record.costSlabs.map((v,j)=>i===j?{...v,costPerKwPaise:Math.round(Number(e.target.value)*100)}:v))}/></label>
-          {s.upToKw!==null && <button type="button" className="ad-button" onClick={()=>update('costSlabs',record.costSlabs.filter((_,j)=>i!==j))}>Remove slab</button>}</div>)}
-        <div><button type="button" className="ad-button" onClick={()=>{const prev=record.costSlabs.slice(0,-1); const last=record.costSlabs[record.costSlabs.length-1];update('costSlabs',[...prev,{...last,upToKw:(prev.at(-1)?.upToKw??0)+1},last])}}>Add cost slab</button></div></section>
+      <section className="ad-panel ad-stack"><h2>System package prices</h2><p className="ad-muted">Prices are before subsidy. Prices between sizes are interpolated; below 4 kW the price scales from zero, and above the last size the last price trend continues.</p>
+        {(record.pricePoints??[]).map((point,i)=><div className="ad-form-columns" key={i}><label>System size (kW)<input required type="number" step="any" min=".001" value={point.systemKw} onChange={e=>update('pricePoints',(record.pricePoints??[]).map((v,j)=>i===j?{...v,systemKw:Number(e.target.value)}:v))}/></label>
+          <label>Total price (₱)<input required type="number" step=".01" min=".01" value={point.totalPriceCentavos/100} onChange={e=>update('pricePoints',(record.pricePoints??[]).map((v,j)=>i===j?{...v,totalPriceCentavos:Math.round(Number(e.target.value)*100)}:v))}/></label>
+          {(record.pricePoints?.length??0)>2 && <button type="button" className="ad-button" onClick={()=>update('pricePoints',(record.pricePoints??[]).filter((_,j)=>j!==i))}>Remove price</button>}</div>)}
+        <div><button type="button" className="ad-button" onClick={()=>{const points=record.pricePoints??[];const last=points[points.length-1];update('pricePoints',[...points,{systemKw:last.systemKw+4,totalPriceCentavos:last.totalPriceCentavos}])}}><Plus size={15}/>Add price point</button></div></section>
       <section className="ad-panel ad-stack"><h2>Residential subsidy</h2>
         <label>Calculation method<select value={record.subsidyPerKwPaise===undefined?'slabs':'rate'} onChange={e=>setRecord({...record,subsidyPerKwPaise:e.target.value==='rate'?0:undefined,subsidySlabs:e.target.value==='rate'?[]:[{upToKw:null,amountPaise:0}]})}><option value="slabs">Fixed amount by system size</option><option value="rate">Amount per kW</option></select></label>
-        {record.subsidyPerKwPaise!==undefined?<label>Subsidy (₹/kW)<input type="number" min="0" step=".01" value={record.subsidyPerKwPaise/100} onChange={e=>update('subsidyPerKwPaise',Math.round(Number(e.target.value)*100))}/></label>:
+        {record.subsidyPerKwPaise!==undefined?<label>Subsidy (₱/kW)<input type="number" min="0" step=".01" value={record.subsidyPerKwPaise/100} onChange={e=>update('subsidyPerKwPaise',Math.round(Number(e.target.value)*100))}/></label>:
         <>{record.subsidySlabs.map((s,i)=><div key={i} className="ad-form-columns"><label>Up to (kW)<input type="number" min=".001" step="any" disabled={s.upToKw===null} placeholder="No limit" value={s.upToKw??''} onChange={e=>update('subsidySlabs',record.subsidySlabs.map((v,j)=>i===j?{...v,upToKw:Number(e.target.value)}:v))}/></label>
-        <label>Subsidy (₹)<input type="number" min="0" step=".01" value={s.amountPaise/100} onChange={e=>update('subsidySlabs',record.subsidySlabs.map((v,j)=>i===j?{...v,amountPaise:Math.round(Number(e.target.value)*100)}:v))}/></label>
+        <label>Subsidy (₱)<input type="number" min="0" step=".01" value={s.amountPaise/100} onChange={e=>update('subsidySlabs',record.subsidySlabs.map((v,j)=>i===j?{...v,amountPaise:Math.round(Number(e.target.value)*100)}:v))}/></label>
         {s.upToKw!==null && <button type="button" className="ad-button" onClick={()=>update('subsidySlabs',record.subsidySlabs.filter((_,j)=>i!==j))}>Remove slab</button>}</div>)}
         <div><button type="button" className="ad-button" onClick={()=>{const prev=record.subsidySlabs.slice(0,-1);const last=record.subsidySlabs.at(-1)??{upToKw:null,amountPaise:0};update('subsidySlabs',[...prev,{...last,upToKw:(prev.at(-1)?.upToKw??0)+1},last])}}>Add subsidy slab</button></div></>}
-        <label>Maximum subsidy (₹, optional)<input type="number" min="0" step=".01" value={record.subsidyCapPaise===undefined?'':record.subsidyCapPaise/100} onChange={e=>update('subsidyCapPaise',e.target.value===''?undefined:Math.round(Number(e.target.value)*100))}/></label>
+        <label>Maximum subsidy (₱, optional)<input type="number" min="0" step=".01" value={record.subsidyCapPaise===undefined?'':record.subsidyCapPaise/100} onChange={e=>update('subsidyCapPaise',e.target.value===''?undefined:Math.round(Number(e.target.value)*100))}/></label>
       </section><div><button className="ad-button ad-primary" disabled={busy}><Save size={16}/>{busy?'Publishing…':'Publish settings version'}</button></div>
     </form>
     <section className="ad-panel" style={{marginTop:20}}><h2>Version history</h2><ul className="ad-list">{history.map(h=><li key={h.version}><details><summary>Version {h.version} {h.updatedAt && ' · '+dateTime(h.updatedAt)}</summary><pre style={{overflowX:'auto',fontSize:12}}>{JSON.stringify(h.values,null,2)}</pre></details></li>)}</ul></section>

@@ -97,17 +97,30 @@ textarea:focus-visible {
 .wordmark {
   gap: 10px;
   font-weight: 750;
-  font-size: 1.28rem;
+  font-size: clamp(0.9rem, 4.6vw, 1.65rem);
+  line-height: 1.2;
   letter-spacing: -0.04em;
+  color: #000000;
 }
 
-.brand-icon {
-  background: var(--obsidian);
-  color: var(--amber);
-  padding: 8px;
-  border-radius: 10px;
-  display: inline-flex;
-  box-shadow: 0 4px 14px rgba(9, 13, 22, 0.16);
+.wordmark-name {
+  white-space: nowrap;
+}
+
+.brand-logo {
+  width: 56px;
+  height: auto;
+  object-fit: contain;
+  flex-shrink: 0;
+  background: transparent;
+}
+
+.site-footer .wordmark {
+  color: #ffffff;
+}
+
+.site-footer .brand-logo {
+  filter: invert(1);
 }
 
 .desktop-nav,
@@ -912,10 +925,6 @@ h2,
   background: var(--obsidian);
   color: #ffffff;
   padding: 52px 0 24px;
-}
-
-.site-footer .brand-icon {
-  background: #1e293b;
 }
 
 .footer-grid {

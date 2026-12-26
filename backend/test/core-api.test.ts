@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import jwt from 'jsonwebtoken';
 import { bearer, publicToken, readPublicToken } from '../src/auth.js';
 import { csvCell } from '../src/crm.js';
-import { checkStageChange, normalizePhone, stageInput } from '../src/leads.js';
+import { checkStageChange, leadInput, normalizePhone, stageInput } from '../src/leads.js';
 
 test('signed public tokens enforce purpose scope and reject tampering or expiry', () => {
   const leadId = '507f1f77bcf86cd799439011';
@@ -29,11 +29,26 @@ test('signed public tokens enforce purpose scope and reject tampering or expiry'
   assert.throws(() => readPublicToken(expired, 'booking'), { status: 401 });
 });
 
-test('phone normalization defaults to India and rejects invalid numbers', () => {
-  assert.equal(normalizePhone('9876543210'), '+919876543210');
-  assert.equal(normalizePhone('+91 98765 43210'), '+919876543210');
+test('phone normalization defaults to the Philippines and rejects invalid numbers', () => {
+  assert.equal(normalizePhone('9171234567'), '+639171234567');
+  assert.equal(normalizePhone('+63 917 123 4567'), '+639171234567');
   assert.equal(normalizePhone('+1 415 555 2671'), '+14155552671');
   assert.throws(() => normalizePhone('12345'), { status: 400 });
+});
+
+test('lead input accepts and validates survey details', () => {
+  const details = {
+    name: 'Solar Customer',
+    phone: '09171234567',
+    address: '123 Cavite, Philippines',
+    monthlyBillCentavos: 300_000,
+    monthlyUsageKwh: 450,
+    appliances: '2 air conditioners, refrigerator',
+    planningToAddAppliances: true,
+    consent: true,
+  };
+  assert.equal(leadInput.safeParse(details).success, true);
+  assert.equal(leadInput.safeParse({ ...details, monthlyUsageKwh: 0 }).success, false);
 });
 
 test('CSV export neutralizes spreadsheet formula injection', () => {

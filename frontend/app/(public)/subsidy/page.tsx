@@ -19,7 +19,7 @@ export default function SubsidyPage() {
       <div className="prose">
         <h2>Illustrative slab structure</h2>
         <p>
-          Our calculator applies the configured residential subsidy slabs maintained in system settings. Commercial and industrial installations do not receive residential subsidy and are calculated at ₹0 subsidy.
+          Our calculator applies the configured residential subsidy slabs maintained in system settings. Commercial and industrial installations do not receive residential subsidy and are calculated at ₱0 subsidy.
         </p>
         <h2>Important disclaimer</h2>
         <p>

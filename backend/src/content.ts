@@ -27,7 +27,7 @@ function contentModel(kind: Kind) {
   return mongoose.model('Content_' + kind, schema);
 }
 export const contentModels = Object.fromEntries(kinds.map(k => [k, contentModel(k)])) as Record<Kind, ReturnType<typeof contentModel>>;
-export const cityNames = ['Mathura','Agra','New Delhi'];
+export const cityNames = ['Cavite, Laguna', 'Batangas', 'Quezon'];
 const questions = [
   ['How do I know if my roof is suitable for solar panels?', 'Use our interactive Roof Mapper to locate your property, measure your rooftop area, and visualize potential solar panel placement. Our technical team will confirm suitability during a physical site survey.'],
   ['How much does a rooftop solar system cost?', 'The cost depends on the system capacity, panel specifications, roof type, installation requirements, and applicable subsidies. Use our Solar Savings Calculator to get a personalized cost estimate.'],

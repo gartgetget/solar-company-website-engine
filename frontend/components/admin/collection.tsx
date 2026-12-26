@@ -2,7 +2,7 @@
 import { useState, useEffect, type FormEvent } from 'react';
 import { Plus, Pencil, Upload } from 'lucide-react';
 import { resolveMediaUrl } from '@/lib/public-api';
-import { change, dateTime, message, request, toIndiaInput, toUTC, type AdminRecord, type Page } from './api';
+import { change, dateTime, message, request, toPhilippineInput, toUTC, type AdminRecord, type Page } from './api';
 import { Dialog } from './dialog';
 import type { TeamUser } from './lead-types';
 import { AdminOnly, Feedback, PageHeading, useSession } from './shell';
@@ -14,12 +14,12 @@ const slug:Field={key:'slug',label:'URL slug',required:true};
 const published:Field={key:'published',label:'Publish on the website',kind:'flag'};
 const seo:Field[]=[{key:'seoTitle',label:'Search title'},{key:'seoDescription',label:'Search description'}];
 export const collections:Record<string,Collection> = {
-  projects:{title:'Projects',single:'project',description:'Maintain the project details and imagery shown on your website.',columns:['title','city','kw','published'],fields:[titleField,slug,{key:'city',label:'City',required:true},{key:'kw',label:'System size (kW)',kind:'number',required:true},{key:'type',label:'Property type',kind:'select',choices:['RESIDENTIAL','COMMERCIAL','INDUSTRIAL']},{key:'savingsPerYear',label:'Estimated annual savings (₹)',kind:'number'},{key:'description',label:'Project description',kind:'textarea',required:true},{key:'images',label:'Image URLs, one per line',kind:'urls'},{key:'featured',label:'Feature on home page',kind:'flag'},published,...seo]},
+  projects:{title:'Projects',single:'project',description:'Maintain the project details and imagery shown on your website.',columns:['title','city','kw','published'],fields:[titleField,slug,{key:'city',label:'City',required:true},{key:'kw',label:'System size (kW)',kind:'number',required:true},{key:'type',label:'Property type',kind:'select',choices:['RESIDENTIAL','COMMERCIAL','INDUSTRIAL']},{key:'savingsPerYear',label:'Estimated annual savings (₱)',kind:'number'},{key:'description',label:'Project description',kind:'textarea',required:true},{key:'images',label:'Image URLs, one per line',kind:'urls'},{key:'featured',label:'Feature on home page',kind:'flag'},published,...seo]},
   posts:{title:'Blog posts',single:'post',description:'Write and publish resources for prospective solar customers.',columns:['title','slug','published'],fields:[titleField,slug,{key:'excerpt',label:'Summary',kind:'textarea',required:true},{key:'coverImage',label:'Cover image URL',kind:'image'},{key:'body',label:'Article',kind:'textarea',required:true},published,...seo]},
   faqs:{title:'FAQs',single:'question',description:'Answer the questions customers ask before planning a roof.',columns:['question','published'],fields:[slug,{key:'question',label:'Question',required:true},{key:'answer',label:'Answer',kind:'textarea',required:true},published]},
   testimonials:{title:'Testimonials',single:'testimonial',description:'Publish customer statements with verification and recorded consent.',columns:['authorName','verified','consent','published'],fields:[slug,{key:'authorName',label:'Customer name',required:true},{key:'quote',label:'Statement',kind:'textarea',required:true},{key:'verified',label:'Customer statement verified',kind:'flag'},{key:'consent',label:'Customer consent recorded',kind:'flag'},published]},
   users:{title:'Team',single:'team member',description:'Manage access for sales staff and administrators.',columns:['name','email','role','isActive'],fields:[{key:'name',label:'Full name',required:true},{key:'email',label:'Work email',kind:'email',required:true},{key:'phone',label:'Phone'},{key:'role',label:'Role',kind:'select',choices:['SALES','ADMIN']},{key:'password',label:'Password (12+ characters)',kind:'password'},{key:'isActive',label:'Active account',kind:'flag'}]},
-  slots:{title:'Site visit calendar',single:'visit slot',description:'Schedule visits and manage available capacity. Times shown in India Standard Time.',columns:['start','end','capacity','booked'],fields:[{key:'start',label:'Start (IST)',kind:'datetime',required:true},{key:'end',label:'End (IST)',kind:'datetime',required:true},{key:'capacity',label:'Visit capacity',kind:'number',required:true}]}
+  slots:{title:'Site visit calendar',single:'visit slot',description:'Schedule visits and manage available capacity. Times shown in Philippine Time.',columns:['start','end','capacity','booked'],fields:[{key:'start',label:'Start (PHT)',kind:'datetime',required:true},{key:'end',label:'End (PHT)',kind:'datetime',required:true},{key:'capacity',label:'Visit capacity',kind:'number',required:true}]}
 };
 
 function AdminCollection({type}:{type:string}){
@@ -108,7 +108,7 @@ function AdminCollection({type}:{type:string}){
     return String(value??'—');
   }
   return <><PageHeading title={def.title} description={def.description}><button className="ad-button ad-primary" onClick={()=>open({})}><Plus size={16}/> Add {def.single}</button></PageHeading>
-    {type==='slots' && <div className="ad-filter"><label>Visit date (IST)<input type="date" value={date} onChange={e=>{setDate(e.target.value);setPage(1)}}/></label></div>}
+    {type==='slots' && <div className="ad-filter"><label>Visit date (PHT)<input type="date" value={date} onChange={e=>{setDate(e.target.value);setPage(1)}}/></label></div>}
     <Feedback loading={loading} error={error} success={notice}/>
     {!loading && data && <>{data.items.length?<div className="ad-table-wrap"><table className="ad-table"><thead><tr>{def.columns.map(key=><th key={key}>{def.fields.find(f=>f.key===key)?.label.replace('Publish on the website','Published')??'Booked'}</th>)}<th>Edit</th></tr></thead><tbody>
       {data.items.map(row=><tr key={row._id}>{def.columns.map(key=><td key={key}>{render(row,key)}</td>)}<td><button className="ad-icon" aria-label={'Edit '+render(row,def.columns[0])} onClick={()=>open(row)}><Pencil size={16}/></button></td></tr>)}</tbody></table></div>:<div className="ad-empty"><h2>No records for this view</h2><p>Add a {def.single} to get started.</p></div>}
@@ -132,7 +132,7 @@ function AdminCollection({type}:{type:string}){
           </div>;
         }
         return <label key={f.key}>{f.label}{f.kind==='textarea'?<textarea name={f.key} required={f.required} defaultValue={value}/>:f.kind==='select'?<select name={f.key} defaultValue={value||f.choices?.[0]}>{f.choices?.map(c=><option key={c}>{c}</option>)}</select>:
-          <input name={f.key} type={f.kind==='datetime'?'datetime-local':f.kind??'text'} defaultValue={f.kind==='datetime'?toIndiaInput(value):value} required={f.required || (f.kind==='password'&&!edit._id)} min={f.key==='capacity'?1:f.key==='savingsPerYear'?0:f.kind==='number'?'0.001':undefined} step={f.key==='capacity'?'1':'any'} minLength={f.kind==='password'?12:undefined} autoComplete={f.kind==='password'?'new-password':undefined}/>}</label>
+          <input name={f.key} type={f.kind==='datetime'?'datetime-local':f.kind??'text'} defaultValue={f.kind==='datetime'?toPhilippineInput(value):value} required={f.required || (f.kind==='password'&&!edit._id)} min={f.key==='capacity'?1:f.key==='savingsPerYear'?0:f.kind==='number'?'0.001':undefined} step={f.key==='capacity'?'1':'any'} minLength={f.kind==='password'?12:undefined} autoComplete={f.kind==='password'?'new-password':undefined}/>}</label>
       })}
       {type==='slots' && <label>Sales team member<select name="salesUserId" defaultValue={String(edit.salesUserId??'')}><option value="">Unassigned</option>{agents.map(a=><option key={a._id} value={a._id}>{a.name}</option>)}</select></label>}
       <div className="ad-actions"><button className="ad-button ad-primary" disabled={busy}>Save changes</button><button type="button" className="ad-button" onClick={close}>Cancel</button>

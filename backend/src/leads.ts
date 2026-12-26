@@ -14,14 +14,17 @@ const utmKeys = ['source', 'medium', 'campaign', 'term', 'content', 'utm_source'
 
 export const leadInput = z.object({
   name: text(100), email: cleanEmail.optional().or(z.literal('')).transform((email) => email || undefined),
-  phone: text(32), city: optionalText(100), propertyType: propertyType.optional(), message: optionalText(2000),
+  phone: text(32), city: optionalText(100), propertyType: propertyType.optional(), address: optionalText(500),
+  monthlyBillCentavos: z.number().int().positive().max(100_000_000).optional(),
+  monthlyUsageKwh: z.number().finite().positive().max(1_000_000).optional(),
+  appliances: optionalText(1000), planningToAddAppliances: z.boolean().optional(), message: optionalText(2000),
   utm: z.record(z.enum(utmKeys), z.string().trim().max(200)).optional(), referrer: optionalText(500),
   consent: z.literal(true), website: optionalText(100), captchaToken: optionalText(2048), estimate: estimateRequest.optional(),
 }).strict();
 
 export function normalizePhone(input: string) {
-  const parsed = parsePhoneNumberFromString(input, { defaultCountry: 'IN', extract: false });
-  if (!parsed?.isValid() || parsed.ext) throw new HttpError(400, 'INVALID_PHONE', 'Enter a valid phone number with its country code if outside India.');
+  const parsed = parsePhoneNumberFromString(input, { defaultCountry: 'PH', extract: false });
+  if (!parsed?.isValid() || parsed.ext) throw new HttpError(400, 'INVALID_PHONE', 'Enter a valid Philippine mobile number with its country code if outside the Philippines.');
   return parsed.number;
 }
 
@@ -49,6 +52,11 @@ export async function captureLead(body: unknown, ip?: string) {
       .sort({ createdAt: -1 }).session(session);
     if (previous) {
       if (snapshot) previous.estimates.push(snapshot);
+      previous.address = input.address ?? previous.address;
+      previous.monthlyBillCentavos = input.monthlyBillCentavos ?? previous.monthlyBillCentavos;
+      previous.monthlyUsageKwh = input.monthlyUsageKwh ?? previous.monthlyUsageKwh;
+      previous.appliances = input.appliances ?? previous.appliances;
+      previous.planningToAddAppliances = input.planningToAddAppliances ?? previous.planningToAddAppliances;
       previous.timeline.push({ type: 'ENQUIRY', text: input.message || 'Repeat enquiry received.', at: now });
       await previous.save({ session });
       return previous._id;
@@ -60,6 +68,8 @@ export async function captureLead(body: unknown, ip?: string) {
     const lead = new Lead({
       name: input.name, email: input.email, phone: input.phone, normalizedPhone,
       city: input.estimate?.city ?? input.city, propertyType: input.estimate?.propertyType ?? input.propertyType,
+      address: input.address, monthlyBillCentavos: input.monthlyBillCentavos, monthlyUsageKwh: input.monthlyUsageKwh,
+      appliances: input.appliances, planningToAddAppliances: input.planningToAddAppliances,
       message: input.message, source: input.utm?.utm_source || input.utm?.source || (input.referrer ? 'referral' : 'direct'),
       utm: input.utm, referrer: input.referrer, consentAt: now, assignedTo,
       estimates: snapshot ? [snapshot] : [], timeline: [{ type: 'ENQUIRY', text: 'Enquiry received.', at: now }],

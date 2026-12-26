@@ -1,4 +1,4 @@
-# Canopy Solar — Rooftop Solar Website & Lead Engine
+# 5A Solar Solutions OPC — Rooftop Solar Website & Lead Engine
 
 A modular monolith rooftop solar lead-generation platform built with **Next.js (App Router, TypeScript)**, **Express (TypeScript)**, **MongoDB/Mongoose**, and a shared pure geometry & calculator workspace (`@solar/core`).
 

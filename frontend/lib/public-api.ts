@@ -1,7 +1,7 @@
 const configuredUrl = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000/api/v1';
 export const apiUrl = configuredUrl.replace(/\/$/, '').replace(/(?:\/api\/v1)?$/, '/api/v1');
 export const apiOrigin = apiUrl.replace(/\/api\/v1$/, '');
-export const brand = process.env.NEXT_PUBLIC_BRAND_NAME ?? 'Canopy Solar';
+export const brand = process.env.NEXT_PUBLIC_BRAND_NAME ?? '5A Solar Solutions OPC';
 export const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000';
 
 export function resolveMediaUrl(url?: string | null) {
@@ -36,6 +36,6 @@ export function post<T>(path: string, body: unknown, signal?: AbortSignal) {
   return publicApi<T>(path, { method: 'POST', body: JSON.stringify(body), signal });
 }
 
-export const formatRupees = (paise: number) => new Intl.NumberFormat('en-IN', {
-  style: 'currency', currency: 'INR', maximumFractionDigits: 0,
-}).format(paise / 100);
+export const formatPesos = (centavos: number) => new Intl.NumberFormat('en-PH', {
+  style: 'currency', currency: 'PHP', maximumFractionDigits: 0,
+}).format(centavos / 100);

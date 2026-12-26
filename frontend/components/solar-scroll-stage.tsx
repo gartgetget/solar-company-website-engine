@@ -20,7 +20,7 @@ const slides = [
     icon: PanelsTopLeft,
     eyebrow: '02 · METRIC PANEL ENGINEERING',
     title: 'Physically scaled panel placement.',
-    body: 'We project your roof into local metric coordinates, apply edge and obstacle clearances, and test orientations to fit real 540W panels.',
+    body: 'We project your roof into local metric coordinates, apply edge and obstacle clearances, and test orientations to fit real 620W panels.',
   },
   {
     icon: ShieldCheck,

@@ -18,7 +18,7 @@ import {
   type EstimateResult,
 } from '@solar/core';
 import type { Drawing } from './roof-map';
-import { formatRupees, post, publicApi } from '@/lib/public-api';
+import { formatPesos, post, publicApi } from '@/lib/public-api';
 import LeadForm from './lead-form';
 
 const Map = dynamic(() => import('./roof-map'), {
@@ -33,7 +33,7 @@ export default function Designer({
   initialProperty?: EstimateInput['propertyType'];
 }) {
   const [history, setHistory] = useState<Drawing[]>([empty]);
-  const [city, setCity] = useState('Mathura');
+  const [city, setCity] = useState('Cavite');
   const [mode, setMode] = useState('bill');
   const [usage, setUsage] = useState('3000');
   const [propertyType, setProperty] = useState<EstimateInput['propertyType']>(
@@ -135,19 +135,9 @@ export default function Designer({
 
   function handleLocationSelect(label: string) {
     if (!settings) return;
-    const lower = label.toLowerCase();
-    const matched = settings.cities.find(
-      (c) => c.active && lower.includes(c.name.trim().toLowerCase()),
-    );
-    if (matched) {
-      setCity(matched.name);
-      setCityNotice(`Tariff city switched to ${matched.name}.`);
-    } else {
-      const place = label.split(',')[0]?.trim() || label;
-      setCityNotice(
-        `Map moved to ${place}. Only Admin-configured cities appear in Tariff city, so estimate uses ${city} rates.`,
-      );
-    }
+    const place = label.split(',')[0]?.trim() || label;
+    setCity('Cavite');
+    setCityNotice(`Location set to ${place}. Estimates use the Cavite tariff.`);
   }
 
   function change(d: Drawing) {
@@ -206,14 +196,6 @@ export default function Designer({
             <h2>Electricity &amp; property</h2>
             <div className="form-grid">
               <label>
-                Tariff city
-                <select value={city} onChange={(e) => setCity(e.target.value)}>
-                  {(settings?.cities.filter((c) => c.active).map((c) => c.name) ?? [city]).map((c) => (
-                    <option key={c}>{c}</option>
-                  ))}
-                </select>
-              </label>
-              <label>
                 Estimate from
                 <select
                   value={mode}
@@ -227,7 +209,7 @@ export default function Designer({
                 </select>
               </label>
               <label>
-                {mode === 'bill' ? 'Monthly bill (₹)' : 'Monthly usage (kWh)'}
+                {mode === 'bill' ? 'Monthly bill (₱)' : 'Monthly usage (kWh)'}
                 <input
                   type="number"
                   min=".01"
@@ -303,7 +285,7 @@ export default function Designer({
                 {[
                   ['Selected system', `${r.systemKw.toFixed(2)} kW`],
                   ['Selected panels', r.chosenPanels],
-                  ['Annual savings', formatRupees(r.annualSavingsPaise)],
+                  ['Annual savings', formatPesos(r.annualSavingsPaise)],
                   [
                     'Simple payback',
                     r.simplePaybackYears == null ? '—' : `${r.simplePaybackYears.toFixed(1)} years`,
@@ -321,9 +303,9 @@ export default function Designer({
                   ['Recommended panels', r.recommendedPanels],
                   ['Area-based capacity', r.theoreticalMaxPanels ?? 'Draw a roof'],
                   ['Feasible roof layout', r.feasiblePanels ?? 'Draw a roof'],
-                  ['Gross cost', formatRupees(r.grossCostPaise)],
-                  ['Illustrative subsidy', formatRupees(r.subsidyPaise)],
-                  ['Net cost', formatRupees(r.netCostPaise)],
+                  ['Gross cost', formatPesos(r.grossCostPaise)],
+                  ['Illustrative subsidy', formatPesos(r.subsidyPaise)],
+                  ['Net cost', formatPesos(r.netCostPaise)],
                   ['Annual CO₂ offset', `${Math.round(r.annualCo2Kg)} kg/yr`],
                 ].map(([k, v]) => (
                   <div key={k}>
@@ -342,10 +324,10 @@ export default function Designer({
                       <YAxis
                         tick={{ fontSize: 11 }}
                         width={54}
-                        tickFormatter={(v) => `₹${Math.round(Number(v) / 1000)}k`}
+                        tickFormatter={(v) => `₱${Math.round(Number(v) / 1000)}k`}
                       />
                       <Tooltip
-                        formatter={(value) => [`₹${Number(value).toLocaleString('en-IN')}`, 'Cumulative savings']}
+                        formatter={(value) => [`₱${Number(value).toLocaleString('en-PH')}`, 'Cumulative savings']}
                       />
                       <Area
                         type="monotone"
@@ -358,15 +340,15 @@ export default function Designer({
                   </ResponsiveContainer>
                 </div>
                 <p>
-                  Year 1 · {formatRupees(r.annualSavingsPaise)}
+                  Year 1 · {formatPesos(r.annualSavingsPaise)}
                   <br />
-                  Year 25 cumulative · {formatRupees(r.cumulativeSavingsPaise)}
+                  Year 25 cumulative · {formatPesos(r.cumulativeSavingsPaise)}
                 </p>
               </details>
               <details>
                 <summary>Assumptions and site checks</summary>
                 <p>
-                  Settings v{r.settingsVersion}. Tariff ₹{r.tariffPaise / 100}/kWh. Export ₹
+                  Settings v{r.settingsVersion}. Tariff ₱{r.tariffPaise / 100}/kWh. Export ₱
                   {r.exportRatePaise / 100}/kWh. Generation {r.generationPerKwPerDay} kWh/kW/day. Grid rotation controls panel placement. A survey checks tilt, shading, structure and wiring.
                 </p>
                 {r.warnings.map((w) => (
@@ -381,7 +363,7 @@ export default function Designer({
           )}
         </aside>
       </div>
-      {r && <LeadForm estimate={{ ...input, settingsVersion: r.settingsVersion }} />}
+      {r && <LeadForm estimate={{ ...input, settingsVersion: r.settingsVersion }} monthlyUsageKwh={r.monthlyUnits} />}
     </div>
   );
 }

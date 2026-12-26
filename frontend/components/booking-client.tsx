@@ -22,23 +22,23 @@ interface BookingReceipt {
 function formatSlotTime(startIso: string, endIso: string) {
   const start = new Date(startIso);
   const end = new Date(endIso);
-  const dateLabel = start.toLocaleDateString('en-IN', {
-    timeZone: 'Asia/Kolkata',
+  const dateLabel = start.toLocaleDateString('en-PH', {
+    timeZone: 'Asia/Manila',
     weekday: 'short',
     day: 'numeric',
     month: 'short',
   });
-  const startTime = start.toLocaleTimeString('en-IN', {
-    timeZone: 'Asia/Kolkata',
+  const startTime = start.toLocaleTimeString('en-PH', {
+    timeZone: 'Asia/Manila',
     hour: '2-digit',
     minute: '2-digit',
   });
-  const endTime = end.toLocaleTimeString('en-IN', {
-    timeZone: 'Asia/Kolkata',
+  const endTime = end.toLocaleTimeString('en-PH', {
+    timeZone: 'Asia/Manila',
     hour: '2-digit',
     minute: '2-digit',
   });
-  return `${dateLabel} · ${startTime} – ${endTime} IST`;
+  return `${dateLabel} · ${startTime} – ${endTime} PHT`;
 }
 
 export default function BookingClient({ token }: { token?: string }) {
@@ -149,7 +149,7 @@ export default function BookingClient({ token }: { token?: string }) {
   return (
     <form className="panel booking" onSubmit={confirmBooking}>
       <h2>Select a site survey slot</h2>
-      <p>All times are shown in India Standard Time (Asia/Kolkata).</p>
+      <p>All times are shown in Philippine Time (Asia/Manila).</p>
       <div className="field">
         <label htmlFor="slot-date">Filter by date (optional)</label>
         <input
