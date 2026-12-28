@@ -22,8 +22,18 @@ const polygonSchema = z.object({
 export const roofDesignSchema = z.object({
   roofs: z.array(polygonSchema).min(1).max(12),
   obstacles: z.array(polygonSchema).max(24),
+  manualPanelCenters: z.array(coordinateSchema).max(500).optional(),
+  manualPanelRotations: z.array(z.number().finite().min(0).lt(180)).max(500).optional(),
   orientationDegrees: z.number().finite().min(0).lt(180).optional(),
 }).strict().superRefine((design, context) => {
+  if (design.manualPanelRotations !== undefined
+    && design.manualPanelRotations.length !== (design.manualPanelCenters?.length ?? 0)) {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['manualPanelRotations'],
+      message: 'Provide one rotation angle for each manually placed panel.',
+    });
+  }
   const vertexCount = [...design.roofs, ...design.obstacles].reduce(
     (sum, polygon) => sum + polygon.coordinates.reduce((count, ring) => count + ring.length, 0), 0,
   );

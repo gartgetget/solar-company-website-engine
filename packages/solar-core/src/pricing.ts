@@ -130,10 +130,15 @@ export function priceEstimate(input: EstimateInput, settings: CalculatorSettings
   const budgetPanels = recommendedPanels ? Math.max(1, Math.floor(recommendedPanels * (settings.budgetFactor ?? 0.75))) : 0;
   const configurationPanels = { budget: budgetPanels, recommended: recommendedPanels, max: maxPanels };
   const configuration = data.configuration ?? 'RECOMMENDED';
-  const chosenPanels = configuration === 'BUDGET' ? budgetPanels
-    : configuration === 'MAX' ? maxPanels ?? recommendedPanels : recommendedPanels;
+  const manualPanelCount = data.roof?.manualPanelCenters?.length;
+  const chosenPanels = manualPanelCount !== undefined ? manualPanelCount
+    : configuration === 'BUDGET' ? budgetPanels
+      : configuration === 'MAX' ? maxPanels ?? recommendedPanels : recommendedPanels;
   const systemKw = chosenPanels * settings.panelWatt / 1000;
-  const layout = fullLayout ? { ...fullLayout, panels: fullLayout.panels.slice(0, chosenPanels) } : null;
+  const layout = fullLayout ? {
+    ...fullLayout,
+    panels: manualPanelCount === undefined ? fullLayout.panels.slice(0, chosenPanels) : fullLayout.panels,
+  } : null;
 
   if (maxPanels === 0) warnings.push('No panels fit within the current roof constraints.');
   if (maxPanels !== null && maxPanels > 0 && maxPanels < requiredPanels) {

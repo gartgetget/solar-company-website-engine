@@ -5,6 +5,8 @@ export const stages = ['NEW', 'CONTACTED', 'SITE_VISIT_SCHEDULED', 'QUOTED', 'WO
 export type Stage = (typeof stages)[number];
 export const roles = ['ADMIN', 'SALES'] as const;
 export type Role = (typeof roles)[number];
+export const purchaseIntents = ['CANVASSING', 'DECIDED'] as const;
+export type PurchaseIntent = (typeof purchaseIntents)[number];
 
 export const User = mongoose.model('User', new Schema({
   name: { type: String, required: true },
@@ -45,6 +47,7 @@ export interface LeadRecord {
   monthlyUsageKwh?: number;
   appliances?: string;
   planningToAddAppliances?: boolean;
+  purchaseIntent?: PurchaseIntent;
   message?: string;
   source?: string;
   utm?: Record<string, string>;
@@ -85,6 +88,7 @@ const leadSchema = new Schema<LeadRecord>({
   name: { type: String, required: true }, email: String, phone: { type: String, required: true },
   normalizedPhone: { type: String, required: true }, city: String, propertyType: String,
   address: String, monthlyBillCentavos: Number, monthlyUsageKwh: Number, appliances: String, planningToAddAppliances: Boolean,
+  purchaseIntent: { type: String, enum: purchaseIntents },
   message: String, source: String, utm: Schema.Types.Mixed, referrer: String,
   consentAt: { type: Date, required: true },
   estimates: { type: [snapshotSchema], default: [] },

@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { estimateRequest, makeSnapshot } from './estimate.js';
 import { cleanEmail, duplicateKey, HttpError, id, money, objectId, requireFound, text, transaction } from './http.js';
 import { verifyCaptcha } from './integrations.js';
-import { Counter, Lead, PhoneGuard, User, stages, type LeadRecord, type Stage } from './models.js';
+import { Counter, Lead, PhoneGuard, User, purchaseIntents, stages, type LeadRecord, type Stage } from './models.js';
 import { reserveSlot } from './booking.js';
 
 const propertyType = z.enum(['RESIDENTIAL', 'COMMERCIAL', 'INDUSTRIAL']);
@@ -17,7 +17,8 @@ export const leadInput = z.object({
   phone: text(32), city: optionalText(100), propertyType: propertyType.optional(), address: optionalText(500),
   monthlyBillCentavos: z.number().int().positive().max(100_000_000).optional(),
   monthlyUsageKwh: z.number().finite().positive().max(1_000_000).optional(),
-  appliances: optionalText(1000), planningToAddAppliances: z.boolean().optional(), message: optionalText(2000),
+  appliances: optionalText(1000), planningToAddAppliances: z.boolean().optional(),
+  purchaseIntent: z.enum(purchaseIntents).optional(), message: optionalText(2000),
   utm: z.record(z.enum(utmKeys), z.string().trim().max(200)).optional(), referrer: optionalText(500),
   consent: z.literal(true), website: optionalText(100), captchaToken: optionalText(2048), estimate: estimateRequest.optional(),
 }).strict();
@@ -57,6 +58,7 @@ export async function captureLead(body: unknown, ip?: string) {
       previous.monthlyUsageKwh = input.monthlyUsageKwh ?? previous.monthlyUsageKwh;
       previous.appliances = input.appliances ?? previous.appliances;
       previous.planningToAddAppliances = input.planningToAddAppliances ?? previous.planningToAddAppliances;
+      previous.purchaseIntent = input.purchaseIntent ?? previous.purchaseIntent;
       previous.timeline.push({ type: 'ENQUIRY', text: input.message || 'Repeat enquiry received.', at: now });
       await previous.save({ session });
       return previous._id;
@@ -69,7 +71,7 @@ export async function captureLead(body: unknown, ip?: string) {
       name: input.name, email: input.email, phone: input.phone, normalizedPhone,
       city: input.estimate?.city ?? input.city, propertyType: input.estimate?.propertyType ?? input.propertyType,
       address: input.address, monthlyBillCentavos: input.monthlyBillCentavos, monthlyUsageKwh: input.monthlyUsageKwh,
-      appliances: input.appliances, planningToAddAppliances: input.planningToAddAppliances,
+      appliances: input.appliances, planningToAddAppliances: input.planningToAddAppliances, purchaseIntent: input.purchaseIntent,
       message: input.message, source: input.utm?.utm_source || input.utm?.source || (input.referrer ? 'referral' : 'direct'),
       utm: input.utm, referrer: input.referrer, consentAt: now, assignedTo,
       estimates: snapshot ? [snapshot] : [], timeline: [{ type: 'ENQUIRY', text: 'Enquiry received.', at: now }],

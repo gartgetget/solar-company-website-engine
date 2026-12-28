@@ -118,6 +118,63 @@ test('honors manual orientation and stores only panels from the selected configu
   assert.notDeepEqual(revised.panels, estimate.layout.panels);
 });
 
+test('uses manually placed panel centers as the exact layout and system size', () => {
+  const roof = polygon(rectangle(0, 0, 10, 6));
+  const centers: Point[] = [[2, 2], [4, 2]];
+  const estimate = calculate({
+    city: 'Cavite', monthlyBillPaise: 300_000, propertyType: 'RESIDENTIAL', roofType: 'FLAT',
+    configuration: 'BUDGET',
+    roof: { roofs: [roof], obstacles: [], manualPanelCenters: centers.map(geo), orientationDegrees: 0 },
+  }, sampleSettings);
+
+  assert.equal(estimate.chosenPanels, centers.length);
+  assert.equal(estimate.layout?.panels.length, centers.length);
+  assert.equal(estimate.systemKw, centers.length * sampleSettings.panelWatt / 1000);
+});
+
+test('rotates each manually placed panel independently around its center', () => {
+  const roof = polygon(rectangle(0, 0, 10, 6));
+  const layout = layoutRoof({
+    roofs: [roof], obstacles: [], manualPanelCenters: [geo([5, 3])], manualPanelRotations: [45],
+  }, sampleSettings);
+  const ring = layout.panels[0].coordinates[0].map(metric);
+  const [first, second] = ring;
+  const edgeAngle = Math.atan2(second[1] - first[1], second[0] - first[0]) * 180 / Math.PI;
+  const edgeLength = Math.hypot(second[0] - first[0], second[1] - first[1]);
+
+  assert.ok(Math.abs(edgeAngle - 45) < 0.001);
+  assert.ok(Math.abs(edgeLength - sampleSettings.panelWidthM) < 0.000001);
+  assert.equal(roofDesignSchema.safeParse({
+    roofs: [roof], obstacles: [], manualPanelCenters: [geo([5, 3])], manualPanelRotations: [],
+  }).success, false);
+});
+
+test('rejects manual panels outside roofs, too close to obstacles, or overlapping each other', () => {
+  const roof = polygon(rectangle(0, 0, 10, 6));
+  const obstacle = polygon(rectangle(5, 2, 1, 1));
+  const design = { roofs: [roof], obstacles: [obstacle], orientationDegrees: 0 };
+  const cases: [Point[], string][] = [
+    [[[0.5, 2]], 'PANEL_OUTSIDE_ROOF'],
+    [[[4.7, 2.5]], 'PANEL_BLOCKED'],
+    [[[2, 2], [3, 2]], 'PANELS_TOO_CLOSE'],
+  ];
+
+  for (const [centers, code] of cases) {
+    assert.throws(
+      () => layoutRoof({ ...design, manualPanelCenters: centers.map(geo) }, sampleSettings),
+      (error) => error instanceof RoofGeometryError && error.code === code,
+    );
+  }
+  assert.throws(
+    () => layoutRoof({
+      roofs: [roof], obstacles: [],
+      manualPanelCenters: [geo([4, 3]), geo([5.5, 3])],
+      manualPanelRotations: [45, 135],
+    }, sampleSettings),
+    (error) => error instanceof RoofGeometryError && error.code === 'PANELS_TOO_CLOSE',
+  );
+});
+
 test('returns no payback when geometry permits no panels even if the theoretical capacity is positive', () => {
   const roof = polygon(rectangle(0, 0, 15, 0.5));
   const estimate = calculate({

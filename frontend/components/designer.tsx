@@ -12,6 +12,7 @@ import {
 } from 'recharts';
 import {
   calculate,
+  layoutRoof,
   sampleSettings,
   type CalculatorSettings,
   type EstimateInput,
@@ -42,13 +43,22 @@ export default function Designer({
   const [roofType, setRoofType] = useState<EstimateInput['roofType']>('FLAT');
   const [configuration, setConfig] = useState<EstimateInput['configuration']>('RECOMMENDED');
   const [angle, setAngle] = useState('auto');
+  const [manualPlacement, setManualPlacement] = useState(false);
+  const [manualPanelLimit, setManualPanelLimit] = useState<number | null>(null);
   const [settings, setSettings] = useState<CalculatorSettings>();
   const [offlinePreview, setOfflinePreview] = useState(false);
   const [cityNotice, setCityNotice] = useState('');
   const [result, setResult] = useState<{ input: EstimateInput; value: EstimateResult }>();
   const [error, setError] = useState('');
   const [retry, setRetry] = useState(0);
+  const [selectedPanelIndex, setSelectedPanelIndex] = useState<number | null>(null);
   const drawing = history[history.length - 1];
+
+  useEffect(() => {
+    if (selectedPanelIndex !== null && selectedPanelIndex >= (drawing.manualPanelCenters?.length ?? 0)) {
+      setSelectedPanelIndex(null);
+    }
+  }, [drawing.manualPanelCenters, selectedPanelIndex]);
 
   useEffect(() => {
     let live = true;
@@ -82,14 +92,36 @@ export default function Designer({
       ...(drawing.roofs.length
         ? {
             roof: {
-              ...drawing,
-              ...(angle === 'auto' ? {} : { orientationDegrees: Number(angle) }),
+              roofs: drawing.roofs,
+              obstacles: drawing.obstacles,
+              ...(manualPlacement
+                ? {
+                    manualPanelCenters: drawing.manualPanelCenters ?? [],
+                    manualPanelRotations: drawing.manualPanelRotations,
+                  }
+                : {}),
+              ...(manualPlacement && angle !== 'auto' ? { orientationDegrees: Number(angle) } : {}),
             },
           }
         : {}),
     }),
-    [city, propertyType, roofType, configuration, mode, usage, drawing, angle],
+    [city, propertyType, roofType, configuration, mode, usage, drawing, angle, manualPlacement],
   );
+
+  const manualLayout = useMemo(() => {
+    if (!manualPlacement || !settings || !drawing.roofs.length) return null;
+    try {
+      return layoutRoof({
+        roofs: drawing.roofs,
+        obstacles: drawing.obstacles,
+        manualPanelCenters: drawing.manualPanelCenters ?? [],
+        manualPanelRotations: drawing.manualPanelRotations,
+        ...(angle === 'auto' ? {} : { orientationDegrees: Number(angle) }),
+      }, settings);
+    } catch {
+      return null;
+    }
+  }, [manualPlacement, settings, drawing, angle]);
 
   useEffect(() => {
     if (!settings) return;
@@ -124,6 +156,10 @@ export default function Designer({
   }, [input, settings, offlinePreview, retry]);
 
   const r = result?.input === input ? result.value : undefined;
+  const existingManualPanelCount = drawing.manualPanelCenters?.length ?? 0;
+  const canStartManualPlacement = Boolean(
+    r && (r.chosenPanels > 0 || existingManualPanelCount > 0),
+  );
   const chartData = useMemo(
     () =>
       r?.yearly.map((y) => ({
@@ -144,12 +180,113 @@ export default function Designer({
     setHistory((h) => [...h.slice(-19), d]);
   }
 
+  function placePanel(center: [number, number]) {
+    if (!settings || !drawing.roofs.length) {
+      setError('Draw a roof before placing panels.');
+      return;
+    }
+    if (manualPanelLimit === null) {
+      setError('Wait for the current quotation before placing panels.');
+      return;
+    }
+    if ((drawing.manualPanelCenters?.length ?? 0) >= manualPanelLimit) {
+      setError(
+        `The current quotation includes ${manualPanelLimit} ${manualPanelLimit === 1 ? 'panel' : 'panels'}. Stop placing and update the quotation to add more.`,
+      );
+      return;
+    }
+    const manualPanelCenters = [...(drawing.manualPanelCenters ?? []), center];
+    const manualPanelRotations = [
+      ...(drawing.manualPanelRotations
+        ?? (drawing.manualPanelCenters ?? []).map(() => angle === 'auto' ? 0 : Number(angle))),
+      angle === 'auto' ? 0 : Number(angle),
+    ];
+    try {
+      layoutRoof({
+        roofs: drawing.roofs,
+        obstacles: drawing.obstacles,
+        manualPanelCenters,
+        manualPanelRotations,
+        ...(angle === 'auto' ? {} : { orientationDegrees: Number(angle) }),
+      }, settings);
+      setError('');
+      change({ ...drawing, manualPanelCenters, manualPanelRotations });
+      setSelectedPanelIndex(manualPanelCenters.length - 1);
+    } catch (failure) {
+      setError((failure as Error).message);
+    }
+  }
+
+  function rotatePanel(index: number, degrees: number) {
+    if (!settings || !drawing.manualPanelCenters || index < 0 || index >= drawing.manualPanelCenters.length) return;
+    const rotations = drawing.manualPanelRotations
+      ?? drawing.manualPanelCenters.map(() => angle === 'auto' ? 0 : Number(angle));
+    const manualPanelRotations = [...rotations];
+    manualPanelRotations[index] = (manualPanelRotations[index] + degrees + 180) % 180;
+    try {
+      layoutRoof({
+        roofs: drawing.roofs,
+        obstacles: drawing.obstacles,
+        manualPanelCenters: drawing.manualPanelCenters,
+        manualPanelRotations,
+        ...(angle === 'auto' ? {} : { orientationDegrees: Number(angle) }),
+      }, settings);
+      setError('');
+      change({ ...drawing, manualPanelRotations });
+    } catch (failure) {
+      setError((failure as Error).message);
+    }
+  }
+
+  function movePanel(index: number, center: [number, number]) {
+    if (!settings || !drawing.manualPanelCenters || index < 0 || index >= drawing.manualPanelCenters.length) {
+      return false;
+    }
+    const manualPanelCenters = [...drawing.manualPanelCenters];
+    manualPanelCenters[index] = center;
+    const manualPanelRotations = drawing.manualPanelRotations
+      ?? drawing.manualPanelCenters.map(() => angle === 'auto' ? 0 : Number(angle));
+    try {
+      layoutRoof({
+        roofs: drawing.roofs,
+        obstacles: drawing.obstacles,
+        manualPanelCenters,
+        manualPanelRotations,
+        ...(angle === 'auto' ? {} : { orientationDegrees: Number(angle) }),
+      }, settings);
+      setError('');
+      change({ ...drawing, manualPanelCenters, manualPanelRotations });
+      setSelectedPanelIndex(index);
+      return true;
+    } catch (failure) {
+      setError((failure as Error).message);
+      return false;
+    }
+  }
+
+  function removePanel(index: number) {
+    if (!drawing.manualPanelCenters) return;
+    const manualPanelCenters = drawing.manualPanelCenters.filter((_, panelIndex) => panelIndex !== index);
+    const rotations = drawing.manualPanelRotations
+      ?? drawing.manualPanelCenters.map(() => angle === 'auto' ? 0 : Number(angle));
+    const manualPanelRotations = rotations.filter((_, panelIndex) => panelIndex !== index);
+    change({ ...drawing, manualPanelCenters, manualPanelRotations });
+    setSelectedPanelIndex(null);
+    setError('');
+  }
+
+  function clearPanelPlacements() {
+    change({ ...drawing, manualPanelCenters: [], manualPanelRotations: [] });
+    setSelectedPanelIndex(null);
+    setError('');
+  }
+
   return (
     <div className="site-width designer">
       <span className="eyebrow">ROOFTOP PLANNER</span>
       <h1>Design your solar roof.</h1>
       <p className="intro">
-        Outline your roof on the satellite map to see real-scale panel placement, or estimate directly from your monthly electricity bill.
+        Outline your roof and place each panel yourself. Estimates can also be based on your monthly electricity bill.
       </p>
       {offlinePreview && (
         <p className="notice" role="status">
@@ -166,20 +303,49 @@ export default function Designer({
             change={change}
             undo={() => setHistory((h) => (h.length > 1 ? h.slice(0, -1) : h))}
             canUndo={history.length > 1}
-            layout={r?.layout}
+            layout={manualPlacement ? manualLayout : null}
+            manualPlacement={manualPlacement}
+            canStartManualPlacement={canStartManualPlacement}
+            manualPanelLimit={manualPanelLimit}
+            onManualPlacementChange={(enabled) => {
+              if (enabled) {
+                if (!r) {
+                  setError('Wait for the current quotation before placing panels.');
+                  return;
+                }
+                if (r.chosenPanels <= 0 && existingManualPanelCount === 0) {
+                  setError('The current quotation allows no panels on this roof.');
+                  return;
+                }
+                setManualPanelLimit(r.chosenPanels);
+              } else {
+                setManualPanelLimit(null);
+              }
+              setManualPlacement(enabled);
+              setError('');
+            }}
+            placePanel={placePanel}
+            movePanel={movePanel}
+            clearPanelPlacements={clearPanelPlacements}
+            selectedPanelIndex={selectedPanelIndex}
+            onSelectPanel={setSelectedPanelIndex}
+            rotatePanel={rotatePanel}
+            removePanel={removePanel}
             onLocationSelect={handleLocationSelect}
           />
           <div className="map-tools">
-            <label>
-              Grid rotation{' '}
-              <select value={angle} onChange={(e) => setAngle(e.target.value)}>
-                {['auto', '0', '15', '30', '45', '60', '75', '90', '105', '120', '135', '150', '165'].map((a) => (
-                  <option key={a} value={a}>
-                    {a === 'auto' ? 'Automatic' : `${a}°`}
-                  </option>
-                ))}
-              </select>
-            </label>
+            {manualPlacement && (
+              <label>
+                New panel rotation{' '}
+                <select value={angle} onChange={(e) => setAngle(e.target.value)}>
+                  {['auto', '0', '15', '30', '45', '60', '75', '90', '105', '120', '135', '150', '165'].map((a) => (
+                    <option key={a} value={a}>
+                      {a === 'auto' ? '0°' : `${a}°`}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             <button
               type="button"
               disabled={!drawing.roofs.length && !drawing.obstacles.length}
@@ -199,6 +365,7 @@ export default function Designer({
                 Estimate from
                 <select
                   value={mode}
+                  disabled={manualPlacement}
                   onChange={(e) => {
                     setMode(e.target.value);
                     setUsage('');
@@ -214,6 +381,7 @@ export default function Designer({
                   type="number"
                   min=".01"
                   step="any"
+                  disabled={manualPlacement}
                   value={usage}
                   onChange={(e) => setUsage(e.target.value)}
                 />
@@ -248,6 +416,7 @@ export default function Designer({
                 Configuration
                 <select
                   value={configuration}
+                  disabled={manualPlacement}
                   onChange={(e) => setConfig(e.target.value as typeof configuration)}
                 >
                   {['BUDGET', 'RECOMMENDED', ...(drawing.roofs.length ? ['MAX'] : [])].map((x) => (
@@ -258,6 +427,11 @@ export default function Designer({
                 </select>
               </label>
             </div>
+            {manualPlacement && (
+              <p className="notice">
+                The current quote allows up to {manualPanelLimit ?? 0} {manualPanelLimit === 1 ? 'panel' : 'panels'}. Remove any excess before adding more. Stop placing to change the bill, usage, or system configuration.
+              </p>
+            )}
           </section>
           {cityNotice && (
             <p className="notice" role="status">

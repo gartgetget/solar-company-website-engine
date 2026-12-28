@@ -31,6 +31,7 @@ export type Lead = {
   monthlyUsageKwh?: number;
   appliances?: string;
   planningToAddAppliances?: boolean;
+  purchaseIntent?: 'CANVASSING' | 'DECIDED';
   message?: string;
   stage: Stage;
   slotId?: string;

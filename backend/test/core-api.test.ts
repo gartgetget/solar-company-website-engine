@@ -45,10 +45,12 @@ test('lead input accepts and validates survey details', () => {
     monthlyUsageKwh: 450,
     appliances: '2 air conditioners, refrigerator',
     planningToAddAppliances: true,
+    purchaseIntent: 'CANVASSING',
     consent: true,
   };
   assert.equal(leadInput.safeParse(details).success, true);
   assert.equal(leadInput.safeParse({ ...details, monthlyUsageKwh: 0 }).success, false);
+  assert.equal(leadInput.safeParse({ ...details, purchaseIntent: 'UNDECIDED' }).success, false);
 });
 
 test('CSV export neutralizes spreadsheet formula injection', () => {

@@ -310,6 +310,87 @@ function trial(
 
 export function layoutRoof(input: RoofDesign, settings: CalculatorSettings): RoofLayout {
   const { design, projection, roofs, obstacles, analysis } = prepareDesign(input, settings);
+  if (design.manualPanelCenters !== undefined) {
+    const angle = design.orientationDegrees ?? 0;
+    const panels: Polygon[] = [];
+    const panelShapes: { ring: Point[]; bounds: Box; edges: Segment[] }[] = [];
+    const halfWidth = settings.panelWidthM / 2;
+    const halfLength = settings.panelLengthM / 2;
+
+    for (const [index, center] of design.manualPanelCenters.entries()) {
+      const panelRotation = makeRotation(
+        design.manualPanelRotations?.[index] ?? design.orientationDegrees ?? 0,
+      );
+      const alignedCenter = panelRotation.align(projection.project(center));
+      const [panelX, panelY] = alignedCenter;
+      const box = {
+        left: panelX - halfWidth,
+        right: panelX + halfWidth,
+        bottom: panelY - halfLength,
+        top: panelY + halfLength,
+      };
+      const alignedCorners = boxRing(box);
+      const alignedEdges = ringEdges(alignedCorners);
+      const roofContainsPanel = roofs.some((roof) => {
+        const alignedRoof = makeShape(roof, panelRotation.align);
+        return insideShape(alignedCenter, alignedRoof.rings)
+          && !touchesBoundary(
+            box, alignedCorners, alignedEdges, alignedRoof.edges, settings.edgeClearanceM,
+          );
+      });
+      if (!roofContainsPanel) {
+        throw new RoofGeometryError('PANEL_OUTSIDE_ROOF', 'Place each panel fully inside a roof and clear of its edges.');
+      }
+
+      const blocked = obstacles.some((obstacle) => {
+        const alignedObstacle = makeShape(obstacle, panelRotation.align);
+        return boxesNear(box, alignedObstacle.bounds, settings.obstacleClearanceM)
+          && (insideShape(alignedCenter, alignedObstacle.rings)
+            || touchesBoundary(
+              box, alignedCorners, alignedEdges, alignedObstacle.edges, settings.obstacleClearanceM,
+            ));
+      });
+      if (blocked) {
+        throw new RoofGeometryError('PANEL_BLOCKED', 'Move panels away from obstacles and keep the required clearance.');
+      }
+
+      const worldRing = alignedCorners.map(panelRotation.restore);
+      const worldBounds = bounds(worldRing);
+      const worldEdges = ringEdges(worldRing);
+      for (const previous of panelShapes) {
+        if (!boxesNear(worldBounds, previous.bounds, settings.panelSpacingM)) continue;
+        const withinSpacing = worldEdges.some((currentEdge) => previous.edges.some((previousEdge) =>
+          boxesNear(currentEdge.bounds, previousEdge.bounds, settings.panelSpacingM)
+          && (segmentsTouch(currentEdge, previousEdge)
+            || pointSegmentDistanceSquared(currentEdge.start, previousEdge) < settings.panelSpacingM ** 2
+            || pointSegmentDistanceSquared(currentEdge.end, previousEdge) < settings.panelSpacingM ** 2
+            || pointSegmentDistanceSquared(previousEdge.start, currentEdge) < settings.panelSpacingM ** 2
+            || pointSegmentDistanceSquared(previousEdge.end, currentEdge) < settings.panelSpacingM ** 2)));
+        const overlaps = polygonClipping.intersection([worldRing], [previous.ring]).length > 0;
+        if (withinSpacing || overlaps) {
+          throw new RoofGeometryError('PANELS_TOO_CLOSE', 'Separate panels to leave the required spacing between them.');
+        }
+      }
+
+      panelShapes.push({ ring: worldRing, bounds: worldBounds, edges: worldEdges });
+      panels.push({
+        type: 'Polygon',
+        coordinates: [worldRing.map((point) => projection.unproject(point))],
+      });
+    }
+
+    return {
+      ...analysis,
+      panels,
+      feasiblePanels: panels.length,
+      orientationDegrees: angle,
+      panelOrientation: 'PORTRAIT',
+      algorithmVersion,
+      workLimitReached: false,
+      verificationStatus: 'UNVERIFIED',
+    };
+  }
+
   const angles = design.orientationDegrees === undefined ? [0, 30, 60, 90] : [design.orientationDegrees];
   const orientations = [
     { label: 'PORTRAIT', width: settings.panelWidthM, length: settings.panelLengthM },

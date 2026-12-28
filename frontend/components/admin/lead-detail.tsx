@@ -123,6 +123,7 @@ export function LeadDetail({ id, onClose, onLeadChanged, onStage, people }: {
           <div><dt>Monthly usage</dt><dd>{lead.monthlyUsageKwh === undefined ? '—' : new Intl.NumberFormat('en-PH', { maximumFractionDigits: 2 }).format(lead.monthlyUsageKwh) + ' kWh'}</dd></div>
           <div><dt>Appliances</dt><dd>{lead.appliances || '—'}</dd></div>
           <div><dt>Planning to add appliances</dt><dd>{lead.planningToAddAppliances === undefined ? '—' : lead.planningToAddAppliances ? 'Yes' : 'No'}</dd></div>
+          <div><dt>Purchase status</dt><dd>{lead.purchaseIntent === 'CANVASSING' ? 'Still canvassing' : lead.purchaseIntent === 'DECIDED' ? 'Already decided to proceed' : '—'}</dd></div>
           <div><dt>Owner</dt><dd>{ownerName(lead.assignedTo, people)}</dd></div>
           <div><dt>Enquired</dt><dd>{dateTime(lead.createdAt)}</dd></div>
           {lead.nextFollowUpAt && <div><dt>Follow-up</dt><dd>{dateTime(lead.nextFollowUpAt)}</dd></div>}

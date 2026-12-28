@@ -1164,6 +1164,10 @@ h2,
   z-index: 0;
 }
 
+.map-canvas .manual-panel {
+  cursor: move;
+}
+
 .legend {
   font-size: 0.78rem;
   color: var(--muted);
